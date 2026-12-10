@@ -1,0 +1,46 @@
+# Scripted model turns for the Greenfield Construction sample (M1 demo, no API key needed).
+# Shows the shape of a good agent run: look things up, then submit one grounded draft.
+turns:
+  - text: "New contact asking about an aging file server and VPN problems. Checking history and services."
+    tool_calls:
+      - name: get_contact_history
+        arguments: {}
+      - name: search_services
+        arguments: {query: "aging file server remote access VPN cloud migration"}
+
+  - text: "M365_MIGRATION fits. Looking for a matching case study and call times."
+    tool_calls:
+      - name: search_case_studies
+        arguments: {query: "construction company file server migration"}
+      - name: check_availability
+        arguments: {duration_min: 30}
+
+  - text: "I have everything I need for a proposal."
+    tool_calls:
+      - name: submit_draft
+        arguments:
+          type: proposal
+          subject: "Moving Greenfield's files to the cloud"
+          priority: HIGH
+          service_codes: [M365_MIGRATION]
+          sources: [M365_MIGRATION, CS-CONSTRUCTION-M365]
+          proposed_slots: ["2026-12-15T12:00:00-08:00", "2026-12-17T10:30:00-08:00"]
+          body: |
+            Hi Michael,
+
+            Thanks for reaching out. An aging file server plus a slow VPN is exactly the situation our
+            Microsoft 365 & Cloud File Migration service is built for: we move your shared files to
+            SharePoint and OneDrive, rebuild permissions and train your team, so site staff can open
+            drawings from any device without the VPN.
+
+            We recently did this for a 40-person construction firm: three weeks, server retired, and
+            site managers now open drawings on tablets.
+
+            Projects of your size typically fall between $6,000 and $18,000 and take 2-5 weeks.
+            Would a 30-minute call on Tuesday, Dec 15 at 12:00 or Thursday, Dec 17 at 10:30 (Pacific) work?
+
+            The TrailMice team
+          reviewer_summary: >-
+            PROPOSAL, HIGH. New contact (no CRM history), 45 employees, aging Windows file server and VPN
+            problems: a direct match for M365_MIGRATION. Cited case study CS-CONSTRUCTION-M365 (same industry).
+            Price range and duration quoted from the catalogue. Offered 2 of 4 free slots.

@@ -1,0 +1,67 @@
+# TrailMice IT Consulting — service catalogue (fictional).
+# The agent may only quote services and prices that come from this file.
+services:
+  - code: M365_MIGRATION
+    name: Microsoft 365 & Cloud File Migration
+    description: Move on-premises file servers, shared drives and email to Microsoft 365 (SharePoint, OneDrive, Exchange Online), including permissions mapping, user training and a cut-over weekend.
+    fits_for: [aging file server, remote access to files, VPN problems, on-premises Exchange, 10-150 employees]
+    not_for: [custom application hosting, Google Workspace migrations]
+    keywords: [file server, sharepoint, onedrive, cloud, migration, remote, vpn, windows server]
+    price_range_usd: [6000, 18000]
+    typical_duration: 2-5 weeks
+
+  - code: NETWORK_ASSESSMENT
+    name: Network Health Assessment
+    description: On-site and remote review of switches, firewalls, Wi-Fi and WAN links across locations, with a findings report and prioritised fix plan. Covers intermittent outages and slow networks.
+    fits_for: [intermittent outages, slow network, multiple sites, warehouses, retail stores]
+    not_for: [emergency outage happening right now]
+    keywords: [network, outage, wifi, wan, firewall, switch, connectivity, latency, warehouse]
+    price_range_usd: [3500, 9000]
+    typical_duration: 1-3 weeks
+
+  - code: SECURITY_INCIDENT_RESPONSE
+    name: Security Incident Response (emergency)
+    description: Same-day response to active or suspected security incidents such as ransomware, compromised accounts or data breaches. Containment, investigation and recovery. Always handled by a human lead.
+    fits_for: [ransomware, active breach, hacked accounts, data stolen, urgent]
+    not_for: [routine audits]
+    keywords: [hacked, ransomware, breach, compromised, incident, encrypted, attack, emergency]
+    price_range_usd: [250, 250]
+    price_note: billed hourly at $250/hour, 4-hour minimum
+    typical_duration: starts same day
+
+  - code: SECURITY_AUDIT
+    name: Microsoft 365 Security Review
+    description: Review of sign-in logs, MFA coverage, conditional access, mailbox rules and admin roles in Microsoft 365, with a hardening plan. Suited to suspicious sign-ins that are not an active incident.
+    fits_for: [suspicious sign-ins, MFA rollout, security hardening, compliance preparation]
+    not_for: [active ransomware]
+    keywords: [security, sign-in, login, mfa, phishing, suspicious, microsoft, audit, compliance]
+    price_range_usd: [2500, 7500]
+    typical_duration: 1-2 weeks
+
+  - code: TEST_AUTOMATION
+    name: Test Automation Setup
+    description: Design and implement automated regression tests (UI and API) integrated into CI, with coaching for the in-house team. Playwright, Selenium or Robot Framework.
+    fits_for: [manual regression testing, slow releases, SaaS teams, QA bottleneck]
+    not_for: [hardware testing]
+    keywords: [testing, test, automation, regression, qa, ci, release, playwright, selenium]
+    price_range_usd: [8000, 25000]
+    typical_duration: 4-8 weeks
+
+  - code: MANAGED_IT
+    name: Managed IT Support
+    description: Monthly helpdesk, device management, patching and monitoring for small businesses without an in-house IT team.
+    fits_for: [no IT staff, helpdesk, laptops, patching, 5-80 employees]
+    not_for: [one-off projects]
+    keywords: [support, helpdesk, managed, monthly, laptops, computers, patching, monitoring]
+    price_range_usd: [900, 4500]
+    price_note: per month, depending on number of users
+    typical_duration: ongoing, 12-month agreement
+
+  - code: CLOUD_BACKUP
+    name: Backup & Disaster Recovery
+    description: Design and set up tested backups for servers, Microsoft 365 and laptops, with a written recovery plan and a quarterly restore test.
+    fits_for: [no backups, backup failures, disaster recovery, ransomware preparedness]
+    not_for: [recovery from an attack in progress]
+    keywords: [backup, recovery, disaster, restore, data loss, continuity]
+    price_range_usd: [2000, 8000]
+    typical_duration: 1-3 weeks

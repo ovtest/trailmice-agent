@@ -1,0 +1,62 @@
+# Fictional CRM contents for the fake CRM (and later for seeding HubSpot).
+# Contacts here are "already known" to TrailMice; anyone else is a new contact.
+contacts:
+  - id: c101
+    email: priya.nair@harbordental.example.com
+    firstname: Priya
+    lastname: Nair
+    company: Harbor Dental Group
+    jobtitle: Practice Manager
+    inquiries:
+      - date: "2026-09-08"
+        summary: Asked about Wi-Fi drops in two clinics.
+        outcome: PROPOSAL
+    deals:
+      - id: d501
+        name: Harbor Dental - Network Health Assessment
+        service: NETWORK_ASSESSMENT
+        stage: proposal_sent
+        amount_usd: 4800
+    notes:
+      - id: n201
+        date: "2026-09-12"
+        body: Discovery call held. Two clinics, ~35 staff. Waiting on budget approval from the owner.
+
+  - id: c102
+    email: tom.reyes@lakesideaccounting.example.com
+    firstname: Tom
+    lastname: Reyes
+    company: Lakeside Accounting
+    jobtitle: Managing Partner
+    inquiries:
+      - date: "2026-06-20"
+        summary: Wanted monthly IT support for 12 staff.
+        outcome: PROPOSAL
+    deals:
+      - id: d502
+        name: Lakeside Accounting - Managed IT
+        service: MANAGED_IT
+        stage: closed_lost
+        amount_usd: 14400
+    notes:
+      - id: n202
+        date: "2026-07-02"
+        body: Proposal declined - chose a cheaper local provider. Open to talking again next year.
+
+  - id: c103
+    email: ana.costa@brightwave.example.com
+    firstname: Ana
+    lastname: Costa
+    company: BrightWave Software
+    jobtitle: CTO
+    inquiries: []
+    deals:
+      - id: d503
+        name: BrightWave - Microsoft 365 Security Review
+        service: SECURITY_AUDIT
+        stage: closed_won
+        amount_usd: 4200
+    notes:
+      - id: n203
+        date: "2026-03-15"
+        body: Security review delivered. Client very happy; CTO mentioned future interest in test automation.
