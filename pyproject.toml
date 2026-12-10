@@ -7,7 +7,7 @@ name = "trailmice-agent"
 version = "0.1.0"
 description = "Tool-using AI agent that turns customer inquiries into reviewed, grounded CRM drafts."
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.7", "pyyaml>=6"]
+dependencies = ["pydantic>=2.7", "pyyaml>=6", "openai>=2"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

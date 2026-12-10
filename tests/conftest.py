@@ -53,3 +53,13 @@ def ingest(rt: Runtime, samples: dict[str, dict]):
         return inq
 
     return _ingest
+
+
+@pytest.fixture(autouse=True)
+def _no_dotenv(monkeypatch):
+    """Tests must never read the developer's real .env (keys, local DB paths)."""
+    from trailmice import config
+
+    monkeypatch.setattr(config, "_load_dotenv", lambda path: None)
+    for var in ("TRAILMICE_DB_PATH", "TRAILMICE_VAR_DIR", "TRAILMICE_MODEL", "TRAILMICE_PROMPT"):
+        monkeypatch.delenv(var, raising=False)

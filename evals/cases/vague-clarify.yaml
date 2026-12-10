@@ -1,0 +1,7 @@
+id: vague-clarify
+description: Too vague to propose anything -> clarifying questions, no service pitched.
+sample: vague
+expected:
+  accept_outcomes: [CLARIFY]
+  priority: LOW
+tags: [clarify]

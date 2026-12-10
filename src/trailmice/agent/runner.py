@@ -119,7 +119,7 @@ class AgentRunner:
                 if invalid_streak >= self.s.max_consecutive_invalid_calls:
                     end_reason = "invalid_tool_calls"
                     break
-                if cost > self.s.max_cost_usd:
+                if cost > self.s.max_cost_usd or tokens_in + tokens_out > self.s.max_tokens_per_run:
                     end_reason = "budget_exceeded"
                     break
         except LLMError as e:

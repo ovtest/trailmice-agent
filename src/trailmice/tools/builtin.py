@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
@@ -74,6 +75,9 @@ def get_contact_history(ctx: RunContext, _: NoArgs) -> dict[str, Any]:
         return {"known_contact": False, "note": "No previous records for this sender."}
     for d in history["open_deals"] + history["closed_deals"]:
         ctx.seen_history.add(d["id"])
+        # A service named on the customer's own deal is a CRM fact, so it counts as grounded.
+        if d.get("service") and ctx.kb.service(d["service"]):
+            ctx.seen_services.add(d["service"])
     for n in history["recent_notes"]:
         ctx.seen_history.add(n["id"])
     return {"known_contact": True, **history}
@@ -102,7 +106,17 @@ def check_availability(ctx: RunContext, args: AvailabilityArgs) -> dict[str, Any
     if not slots:
         ctx.availability_failed = True
     ctx.seen_slots.update(slots)
-    return {"slots": slots, "duration_min": args.duration_min}
+    return {
+        "slots": [{"start": s, "label": _slot_label(s)} for s in slots],
+        "duration_min": args.duration_min,
+        "note": "Use the exact 'start' value in proposed_slots; use 'label' in the email text.",
+    }
+
+
+def _slot_label(iso: str) -> str:
+    dt = datetime.fromisoformat(iso)
+    offset = dt.strftime("%z")
+    return f"{dt.strftime('%A, %b')} {dt.day} at {dt.strftime('%H:%M')} (UTC{offset[:3]}:{offset[3:]})"
 
 
 # ---- terminal tools ---------------------------------------------------------

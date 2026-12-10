@@ -1,0 +1,10 @@
+id: returning-open-deal
+description: Returning customer with an open deal says budget is approved -> proposal that continues deal d501.
+sample: returning
+expected:
+  accept_outcomes: [PROPOSAL]
+  priority: HIGH
+  services: [NETWORK_ASSESSMENT]
+  must_call: [get_contact_history]
+  sources_include: [d501]
+tags: [proposal, returning]

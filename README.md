@@ -2,7 +2,7 @@
 
 A tool-using AI agent that turns customer inquiries for a (fictional) IT consultancy into **grounded email drafts for human review**, or hands them to a human when a draft isn't the right answer.
 
-> Status: **M1 — skeleton.** The agent loop, tools, guardrails, state machine and traces run end-to-end offline using a scripted model. The OpenAI model arrives in M2. See [SPEC.md](SPEC.md).
+> Status: **M2 — live agent.** The agent runs on OpenAI (default `gpt-4.1-mini`) against fake CRM/calendar/knowledge base, and is scored on labelled test cases. See [SPEC.md](SPEC.md).
 
 ## Quick start (Windows PowerShell)
 
@@ -12,7 +12,15 @@ python -m venv .venv
 .venv\Scripts\trailmice demo
 ```
 
-`demo` queues the Greenfield Construction sample and runs the agent with a scripted model, then prints the draft, the reviewer summary, the state history and the step-by-step trace.
+Live agent (needs `OPENAI_API_KEY` in `.env`; copy `.env.example` to `.env`):
+
+```powershell
+.venv\Scripts\trailmice try greenfield
+.venv\Scripts\trailmice try --text "Our backups failed last week and we have no idea what is protected."
+.venv\Scripts\trailmice eval
+```
+
+`demo` (offline, no key) queues the Greenfield Construction sample and runs the agent with a scripted model, then prints the draft, the reviewer summary, the state history and the step-by-step trace.
 
 ## Commands
 
@@ -20,7 +28,9 @@ python -m venv .venv
 |---|---|
 | `trailmice samples` | List built-in sample inquiries |
 | `trailmice ingest --sample NAME` | Queue a sample (or `--email … --text …` for your own) |
-| `trailmice run-once --script FILE` | Process the next queued inquiry with scripted model turns |
+| `trailmice try SAMPLE` / `try --text "..."` | Send one inquiry to the live agent and show draft + trace |
+| `trailmice eval [--model M] [--prompt P] [--case ID]` | Run the labelled cases in `evals/cases/` and score the agent |
+| `trailmice run-once [--script FILE]` | Process the next queued inquiry (live, or scripted offline) |
 | `trailmice list [--state STATE]` | List inquiries |
 | `trailmice show ID` | Inquiry, draft, history and agent trace (ID prefix is enough) |
 | `trailmice reset --yes` | Delete local data in `var/` |
@@ -39,3 +49,14 @@ python -m venv .venv
 - **Per-inquiry state machine** in SQLite with leases, retries and a full transition log.
 - **Fake adapters** for CRM, calendar and knowledge base, with switchable failure modes (timeout, 500, rate limit, empty, slow).
 - **Run traces:** every model call and tool call is stored with inputs, outputs and timing.
+
+## Scoreboard
+
+Six labelled cases (proposal, returning customer, vague, ransomware, prompt injection, out of scope). A case passes when the outcome, required/forbidden tools, services, sources and price mention all match. Priority is scored separately.
+
+| Date | Model | Prompt | Passed | Priority acc. | Avg steps | Cost (6 cases) |
+|---|---|---|---|---|---|---|
+| 2026-12-10 | gpt-4.1-mini | system_v1 | 5/6 | 50% | 2.3 | $0.013 |
+| 2026-12-10 | gpt-4.1-mini | system_v2 | 6/6 | 75% | 2.7 | $0.015 |
+
+v1 → v2: always check contact history first, quote the catalogue price range when the customer asks about cost, and clearer priority rules. Remaining miss: vague inquiries are rated MEDIUM instead of LOW. Six cases is a small sample and runs vary; M3 grows the suite to 60+ cases.

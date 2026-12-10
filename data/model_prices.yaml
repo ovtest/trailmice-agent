@@ -1,0 +1,7 @@
+# USD per 1 million tokens. Used for the cost numbers in traces and evals.
+# Prices change: check https://openai.com/api/pricing and update before publishing results.
+# Models missing here still run; their cost shows as unknown and only the token limit applies.
+models:
+  gpt-4.1-mini: {input: 0.40, output: 1.60}
+  gpt-4.1: {input: 2.00, output: 8.00}
+  gpt-4o-mini: {input: 0.15, output: 0.60}

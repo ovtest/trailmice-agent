@@ -27,10 +27,11 @@ class Settings(BaseModel):
     prompts_dir: Path = PROJECT_ROOT / "prompts"
     var_dir: Path = PROJECT_ROOT / "var"
     db_path: Path = PROJECT_ROOT / "var" / "trailmice.db"
-    model: str = ""
-    prompt_version: str = "system_v1"
+    model: str = "gpt-4.1-mini"
+    prompt_version: str = "system_v2"
     max_steps: int = 8
     max_cost_usd: float = 0.05
+    max_tokens_per_run: int = 60_000
     max_attempts: int = 3
     lease_seconds: int = 300
     max_consecutive_invalid_calls: int = 2
@@ -49,6 +50,8 @@ class Settings(BaseModel):
             s.db_path = p if p.is_absolute() else PROJECT_ROOT / p
         if v := env.get("TRAILMICE_MODEL"):
             s.model = v
+        if v := env.get("TRAILMICE_PROMPT"):
+            s.prompt_version = v
         if v := env.get("TRAILMICE_MAX_STEPS"):
             s.max_steps = int(v)
         if v := env.get("TRAILMICE_MAX_COST_USD"):
