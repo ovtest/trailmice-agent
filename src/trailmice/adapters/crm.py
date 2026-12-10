@@ -15,7 +15,11 @@ from trailmice.adapters.faults import Faults
 class CRM(Protocol):
     def find_or_create_contact(self, email: str, name: str | None, company: str | None) -> str: ...
 
-    def get_history(self, email: str) -> dict[str, Any] | None: ...
+    def get_history(self, email: str, exclude_ids: tuple[str, ...] = ()) -> dict[str, Any] | None: ...
+
+    def record_inquiry(self, contact_id: str, inquiry_id: str, subject: str | None, body: str, received_at: str) -> str:
+        """Log the inquiry on the contact's timeline; returns its id (idempotent per inquiry)."""
+        ...
 
     def save_draft(self, contact_id: str, draft: dict[str, Any], idempotency_key: str) -> str: ...
 
@@ -49,7 +53,7 @@ class FakeCRM:
 
     # ---- reads -----------------------------------------------------------
 
-    def get_history(self, email: str) -> dict[str, Any] | None:
+    def get_history(self, email: str, exclude_ids: tuple[str, ...] = ()) -> dict[str, Any] | None:
         empty = self.faults.check("crm.get_history")
         contact = self._by_email(email)
         if empty or contact is None:
@@ -59,7 +63,7 @@ class FakeCRM:
         deals = c.get("deals", [])
         return {
             "contact": {k: c.get(k) for k in ("id", "email", "firstname", "lastname", "company", "jobtitle")},
-            "previous_inquiries": c.get("inquiries", []),
+            "previous_inquiries": [i for i in c.get("inquiries", []) if i.get("id") not in exclude_ids],
             "open_deals": [d for d in deals if d.get("stage") not in closed],
             "closed_deals": [d for d in deals if d.get("stage") in closed],
             "recent_notes": c.get("notes", [])[-5:],
@@ -81,6 +85,16 @@ class FakeCRM:
         self._db["contacts"].append(contact)
         self._save()
         return contact["id"]
+
+    def record_inquiry(self, contact_id: str, inquiry_id: str, subject: str | None, body: str, received_at: str) -> str:
+        def do() -> str:
+            ref = self._new_id("n")
+            self._contact(contact_id).setdefault("inquiries", []).append(
+                {"id": ref, "date": received_at[:10], "summary": (subject or body)[:200]}
+            )
+            return ref
+
+        return self._idempotent("crm.record_inquiry", inquiry_id, do)
 
     def save_draft(self, contact_id: str, draft: dict[str, Any], idempotency_key: str) -> str:
         def do() -> str:

@@ -64,6 +64,14 @@ class AgentRunner:
                 return RunResult(self.store.fail(inq.id, f"contact lookup failed: {e}"), None, "error")
             self.store.set_contact(inq.id, contact_id)
             inq = self.store.get(inq.id)
+        if inq.external_ref is None:
+            # Inquiries from the CLI or web form are logged on the CRM timeline; polled ones already are.
+            try:
+                ref = self.crm.record_inquiry(inq.contact_id, inq.id, inq.subject, inq.body, inq.received_at.isoformat())
+            except AdapterError as e:
+                return RunResult(self.store.fail(inq.id, f"recording inquiry in CRM failed: {e}"), None, "error")
+            self.store.set_external_ref(inq.id, ref)
+            inq = self.store.get(inq.id)
 
         run_id = self.store.start_run(inq.id, self.llm.model, self.s.prompt_version)
         ctx = RunContext(inquiry=inq, crm=self.crm, kb=self.kb, calendar=self.calendar)

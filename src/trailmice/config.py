@@ -29,6 +29,7 @@ class Settings(BaseModel):
     db_path: Path = PROJECT_ROOT / "var" / "trailmice.db"
     model: str = "gpt-4.1-mini"
     prompt_version: str = "system_v2"
+    crm: str = "fake"  # fake | hubspot
     max_steps: int = 8
     max_cost_usd: float = 0.05
     max_tokens_per_run: int = 60_000
@@ -50,6 +51,8 @@ class Settings(BaseModel):
             s.db_path = p if p.is_absolute() else PROJECT_ROOT / p
         if v := env.get("TRAILMICE_MODEL"):
             s.model = v
+        if v := env.get("TRAILMICE_CRM"):
+            s.crm = v
         if v := env.get("TRAILMICE_PROMPT"):
             s.prompt_version = v
         if v := env.get("TRAILMICE_MAX_STEPS"):

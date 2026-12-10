@@ -2,7 +2,7 @@
 
 A tool-using AI agent that turns customer inquiries for a (fictional) IT consultancy into **grounded email drafts for human review**, or hands them to a human when a draft isn't the right answer.
 
-> Status: **M2 — live agent.** The agent runs on OpenAI (default `gpt-4.1-mini`) against fake CRM/calendar/knowledge base, and is scored on labelled test cases. See [SPEC.md](SPEC.md).
+> Status: **M2 + HubSpot.** The agent runs on OpenAI (default `gpt-4.1-mini`), works against a fake CRM or a real HubSpot account, and is scored on labelled test cases. See [SPEC.md](SPEC.md).
 
 ## Quick start (Windows PowerShell)
 
@@ -34,6 +34,21 @@ Live agent (needs `OPENAI_API_KEY` in `.env`; copy `.env.example` to `.env`):
 | `trailmice list [--state STATE]` | List inquiries |
 | `trailmice show ID` | Inquiry, draft, history and agent trace (ID prefix is enough) |
 | `trailmice reset --yes` | Delete local data in `var/` |
+
+## HubSpot
+
+1. In HubSpot create a **Service Key** (Settings → Integrations → Service Keys) with `crm.objects.contacts.read/write`, `crm.schemas.contacts.read/write`, `crm.objects.deals.read/write`. Put it in `.env` as `HUBSPOT_TOKEN=`.
+2. Prepare the account and add the fictional test customers:
+
+```powershell
+.venv\Scripts\trailmice hubspot check
+.venv\Scripts\trailmice hubspot setup
+.venv\Scripts\trailmice hubspot seed
+```
+
+3. Run the agent against HubSpot: `trailmice try greenfield --crm hubspot`, or add a note starting with **"Customer Inquiry"** to any contact in HubSpot and run `trailmice watch` (polls every 60 s; `--once` for a single pass).
+
+Per inquiry the agent writes: the inquiry note (if it didn't come from HubSpot), an "AI draft — pending human review" note with the reviewer summary, the `tm_*` contact properties (outcome, priority, draft subject/body) and a review or escalation task. Every contact the app creates is tagged `tm_demo=true`; `trailmice hubspot reset --demo-only` deletes only those, with their notes, tasks and deals, after showing the list and asking.
 
 ## Tests
 

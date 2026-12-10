@@ -61,5 +61,6 @@ def _no_dotenv(monkeypatch):
     from trailmice import config
 
     monkeypatch.setattr(config, "_load_dotenv", lambda path: None)
-    for var in ("TRAILMICE_DB_PATH", "TRAILMICE_VAR_DIR", "TRAILMICE_MODEL", "TRAILMICE_PROMPT"):
+    for var in ("TRAILMICE_DB_PATH", "TRAILMICE_VAR_DIR", "TRAILMICE_MODEL", "TRAILMICE_PROMPT", "TRAILMICE_CRM",
+                "HUBSPOT_TOKEN"):
         monkeypatch.delenv(var, raising=False)

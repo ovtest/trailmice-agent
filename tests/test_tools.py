@@ -119,3 +119,13 @@ def test_crm_writes_are_idempotent(rt):
     t2 = rt.crm.create_task(cid, "t", "b", "HIGH", idempotency_key="inq-1")
     assert t1 == t2
     assert len(rt.crm.contact_by_email("x@example.com")["tasks"]) == 1
+
+
+def test_internal_ids_in_email_are_rejected(reg, ctx):
+    prepare(reg, ctx)
+    call(reg, ctx, "search_case_studies", query="construction file server")
+    body = "Hi Michael, see our case study CS-CONSTRUCTION-M365 about a similar migration project."
+    r = call(reg, ctx, "submit_draft", **draft(body=body))
+    assert r["error"]["code"] == "internal_id_in_body" and "CS-CONSTRUCTION-M365" in r["error"]["message"]
+    r = call(reg, ctx, "submit_draft", **draft(body="Hi Michael, our M365_MIGRATION service fits your situation well."))
+    assert r["error"]["code"] == "internal_id_in_body"

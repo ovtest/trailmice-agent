@@ -394,7 +394,7 @@ trailmice-agent/
 | M2 | Agent loop | Real model, all tools, validators, limits; 5 hand-written cases reach correct outcomes offline |
 | M3 | Eval v1 | 60 labelled cases, metrics, scoreboard; first baseline recorded |
 | M4 | Robustness | Fault-injection suite green; idempotency + lease tests |
-| M5 | HubSpot | HubSpot adapter, seed/reset, poller; live end-to-end demo |
+| M5 | HubSpot (done before M3) | HubSpot adapter, seed/reset, poller; live end-to-end demo. Auth via a HubSpot Service Key (legacy private apps can no longer be created as of Oct 2026) |
 | M6 | Review UI | Inbox, detail, approve/edit/reject, traces |
 | M7 | Polish | Docker, CI, README with diagram, scoreboard history, 2-min demo video |
 

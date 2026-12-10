@@ -66,7 +66,8 @@ class MarkSpamArgs(BaseModel):
 
 def get_contact_history(ctx: RunContext, _: NoArgs) -> dict[str, Any]:
     # Only the sender's own history: the model cannot ask about other people.
-    history = ctx.crm.get_history(ctx.inquiry.contact_email)
+    exclude = (ctx.inquiry.external_ref,) if ctx.inquiry.external_ref else ()
+    history = ctx.crm.get_history(ctx.inquiry.contact_email, exclude_ids=exclude)
     has_history = bool(
         history
         and (history["previous_inquiries"] or history["open_deals"] or history["closed_deals"] or history["recent_notes"])
@@ -140,6 +141,16 @@ def _check_grounding(ctx: RunContext, a: SubmitDraftArgs) -> None:
         if not a.proposed_slots and not ctx.availability_failed:
             raise ToolError("proposal_needs_slots", "A proposal must offer call slots from check_availability.")
     _check_prices(ctx, a)
+    _check_no_internal_ids(ctx, a)
+
+
+def _check_no_internal_ids(ctx: RunContext, a: SubmitDraftArgs) -> None:
+    """Customers must never see internal codes (service codes, case study / CRM ids)."""
+    internal = ctx.seen_sources | {s["code"] for s in ctx.kb.services} | {c["id"] for c in ctx.kb.case_studies}
+    leaked = sorted(i for i in internal if i and re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", a.subject + "\n" + a.body))
+    if leaked:
+        raise ToolError("internal_id_in_body", f"The email shows internal identifiers {leaked} to the customer. "
+                        "Describe services and case studies in plain words; keep IDs only in service_codes and sources.")
 
 
 def _check_prices(ctx: RunContext, a: SubmitDraftArgs) -> None:
@@ -160,6 +171,7 @@ def submit_draft(ctx: RunContext, a: SubmitDraftArgs) -> dict[str, Any]:
     draft = {
         "type": a.type.value, "subject": a.subject, "body": a.body, "priority": a.priority.value,
         "service_codes": a.service_codes, "proposed_slots": a.proposed_slots, "inquiry_id": inq.id,
+        "reviewer_summary": a.reviewer_summary,
     }
     ctx.crm.save_draft(inq.contact_id, draft, idempotency_key=inq.id)
     task_id = ctx.crm.create_task(

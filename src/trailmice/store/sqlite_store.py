@@ -196,6 +196,9 @@ class InquiryStore:
             self._log(c, inquiry_id, current, State.PROCESSING, "worker", "claimed directly")
         return self.get(inquiry_id)
 
+    def set_external_ref(self, inquiry_id: str, ref: str) -> None:
+        self._conn.execute("UPDATE inquiries SET external_ref = ? WHERE id = ?", (ref, inquiry_id))
+
     def set_contact(self, inquiry_id: str, contact_id: str) -> None:
         self._conn.execute("UPDATE inquiries SET contact_id = ? WHERE id = ?", (contact_id, inquiry_id))
 

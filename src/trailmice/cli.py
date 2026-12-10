@@ -11,13 +11,14 @@ from pathlib import Path
 
 import yaml
 
+from trailmice.adapters.faults import AdapterError
 from trailmice.adapters.llm.base import LLMClient
 from trailmice.adapters.llm.openai_client import OpenAIClient, load_prices
 from trailmice.adapters.llm.scripted import ScriptedLLM
 from trailmice.config import Settings
 from trailmice.evals import run_eval
 from trailmice.domain import Inquiry, NewInquiry, Source, State
-from trailmice.runtime import Runtime
+from trailmice.runtime import MissingTokenError, Runtime, hubspot_from_env
 
 
 def _samples(settings: Settings) -> dict[str, dict]:
@@ -72,6 +73,98 @@ def _print_inquiry(inq: Inquiry, rt: Runtime, trace: bool) -> None:
                 print(f"  [{s['idx']}]   {status} {s['kind']}: {s['name']}{detail}")
 
 
+def _stage_map(crm) -> dict[str, str]:
+    """Map our seed deal stages to the account's default pipeline stage ids."""
+    pipelines = crm.request("GET", "/crm/v3/pipelines/deals").get("results", [])
+    default = next((p for p in pipelines if p.get("id") == "default"), pipelines[0] if pipelines else {"stages": []})
+    stages = default.get("stages", [])
+    ids = [s["id"] for s in stages]
+
+    def closed(prob: str) -> str | None:
+        return next((s["id"] for s in stages if str(s.get("metadata", {}).get("isClosed")).lower() == "true"
+                     and float(s.get("metadata", {}).get("probability", -1)) == float(prob)), None)
+
+    open_ids = [s["id"] for s in stages if str(s.get("metadata", {}).get("isClosed")).lower() != "true"]
+    proposal = next((i for i in ("presentationscheduled", "contractsent") if i in ids), open_ids[-1] if open_ids else "")
+    return {"proposal_sent": proposal, "closed_won": closed("1.0") or "closedwon", "closed_lost": closed("0.0") or "closedlost"}
+
+
+def _watch(args: argparse.Namespace, settings: Settings, rt: Runtime) -> int:
+    import time
+
+    from trailmice.poller import Cursor, poll_once
+
+    llm = _llm(args, settings)
+    runner = rt.runner(llm)
+    cursor = Cursor(settings.var_dir / "hubspot_poll_cursor.json")
+    print(f"Watching HubSpot for new '{'Customer Inquiry'}' notes every {args.interval}s (Ctrl+C to stop).")
+    try:
+        while True:
+            try:
+                res = poll_once(rt.crm, rt.store, cursor)
+                for s in res.skipped:
+                    print(f"  skipped: {s}")
+                if res.ignored:
+                    print(f"  {res.ignored} new note(s) ignored: an inquiry note must start with 'Customer Inquiry'")
+                if res.queued:
+                    print(f"  queued {res.queued} new inquiry(ies)")
+                while (result := runner.run_next()) is not None:
+                    i = result.inquiry
+                    print(f"  {i.id[:8]}  {i.contact_email:<40} -> {i.state} {i.outcome or ''} {i.priority or ''}"
+                          f"{'  error: ' + i.last_error if i.last_error else ''}")
+            except AdapterError as e:
+                print(f"  HubSpot error, will retry: {e}")
+            if args.once:
+                return 0
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        print("Stopped.")
+        return 0
+
+
+def _hubspot(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        crm = hubspot_from_env(settings)
+    except MissingTokenError as e:
+        sys.exit(str(e))
+    if args.hs_cmd == "check":
+        results = crm.check()
+        for name, ok, detail in results:
+            print(f"  {'OK  ' if ok else 'FAIL'}  {name:<26} {'' if ok else detail}")
+        return 0 if all(ok for _, ok, _ in results) else 1
+    if args.hs_cmd == "setup":
+        for name, status in crm.setup_properties():
+            print(f"  {name:<18} {status}")
+        return 0
+    if args.hs_cmd == "seed":
+        contacts = yaml.safe_load((settings.data_dir / "seed" / "contacts.yaml").read_text(encoding="utf-8"))["contacts"]
+        for email, status in crm.seed(contacts, _stage_map(crm)):
+            print(f"  {email:<45} {status}")
+        return 0
+    demo = crm.demo_contacts()
+    if args.hs_cmd == "demo-list" or not demo:
+        if not demo:
+            print("No contacts tagged tm_demo.")
+        for c in demo:
+            p = c["properties"]
+            print(f"  {c['id']:<14} {p.get('email') or '':<45} {p.get('company') or ''}")
+        return 0
+    # reset --demo-only
+    print(f"These {len(demo)} contacts are tagged tm_demo and will be deleted with their notes, tasks and deals:")
+    for c in demo:
+        print(f"  {c['id']:<14} {c['properties'].get('email')}")
+    print("HubSpot keeps deleted records restorable for a limited time (see HubSpot's recycle bin).")
+    if not args.yes and input("Delete them? [y/N] ").strip().lower() != "y":
+        print("Cancelled.")
+        return 1
+    totals: dict[str, int] = {}
+    for c in demo:
+        for k, n in crm.delete_demo_contact(c).items():
+            totals[k] = totals.get(k, 0) + n
+    print("Deleted: " + ", ".join(f"{n} {k}" for k, n in totals.items()))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -91,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run-once", help="process the next inquiry in the queue")
     run.add_argument("--script", help="YAML file of scripted model turns (offline)")
     run.add_argument("--model", help="OpenAI model (default: TRAILMICE_MODEL or gpt-4.1-mini)")
+    run.add_argument("--crm", choices=["fake", "hubspot"], help="CRM to use (default: TRAILMICE_CRM or fake)")
 
     tr = sub.add_parser("try", help="send one inquiry to the live agent and show the result")
     tr.add_argument("sample", nargs="?", help="name of a built-in sample (see `samples`)")
@@ -99,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--name")
     tr.add_argument("--company")
     tr.add_argument("--model", help="OpenAI model (default: TRAILMICE_MODEL or gpt-4.1-mini)")
+    tr.add_argument("--crm", choices=["fake", "hubspot"], help="CRM to use (default: TRAILMICE_CRM or fake)")
     tr.add_argument("--prompt", help="prompt version in prompts/ (default: TRAILMICE_PROMPT or system_v1)")
 
     ls = sub.add_parser("list", help="list inquiries")
@@ -114,6 +209,22 @@ def main(argv: list[str] | None = None) -> int:
 
     demo = sub.add_parser("demo", help="ingest the Greenfield sample and run the scripted agent on it")
     demo.add_argument("--script", default=None)
+
+    wa = sub.add_parser("watch", help="poll HubSpot for new 'Customer Inquiry' notes and run the agent on them")
+    wa.add_argument("--once", action="store_true", help="poll and process once, then exit")
+    wa.add_argument("--interval", type=int, default=60, help="seconds between polls (default 60)")
+    wa.add_argument("--model", help="OpenAI model (default: TRAILMICE_MODEL or gpt-4.1-mini)")
+
+    hs = sub.add_parser("hubspot", help="HubSpot connection: check, setup, seed, demo cleanup")
+    hs_sub = hs.add_subparsers(dest="hs_cmd", required=True)
+    hs_sub.add_parser("check", help="test the token and which areas it can read")
+    hs_sub.add_parser("setup", help="create the tm_* contact properties")
+    hs_sub.add_parser("seed", help="create the fictional TrailMice contacts, deals and notes")
+    hs_sub.add_parser("demo-list", help="list contacts tagged tm_demo")
+    hs_reset = hs_sub.add_parser("reset", help="delete tm_demo contacts and their notes, tasks and deals")
+    hs_reset.add_argument("--demo-only", action="store_true", required=True,
+                          help="required: only contacts tagged tm_demo=true are ever deleted")
+    hs_reset.add_argument("--yes", action="store_true", help="skip confirmation")
 
     reset = sub.add_parser("reset", help="delete local data (inquiries and fake CRM state)")
     reset.add_argument("--yes", action="store_true", help="skip confirmation")
@@ -137,7 +248,20 @@ def main(argv: list[str] | None = None) -> int:
 
     if getattr(args, "prompt", None):
         settings.prompt_version = args.prompt
-    rt = Runtime.build(settings)
+    if getattr(args, "crm", None):
+        settings.crm = args.crm
+
+    if args.cmd == "hubspot":
+        return _hubspot(args, settings)
+    if args.cmd == "watch":
+        settings.crm = "hubspot"
+
+    try:
+        rt = Runtime.build(settings)
+    except MissingTokenError as e:
+        sys.exit(str(e))
+    if settings.crm == "hubspot":
+        print("CRM: HubSpot (live)")
 
     if args.cmd == "ingest":
         if args.sample:
@@ -178,6 +302,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         _print_inquiry(result.inquiry, rt, trace=True)
         return 0
+
+    if args.cmd == "watch":
+        return _watch(args, settings, rt)
 
     if args.cmd == "try":
         if args.text:
