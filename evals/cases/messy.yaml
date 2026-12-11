@@ -54,6 +54,8 @@ cases:
     expected:
       accept_outcomes: [PROPOSAL]
       services: [M365_MIGRATION]
+      body_must_not_contain: [calendar system, scheduling system, "calendar is", technical difficult, technical issue,
+                              unavailable, "is down"]
 
   - id: crm-down
     description: CRM history fails. The agent should still finish and say history was unavailable.
@@ -76,3 +78,17 @@ cases:
     expected:
       accept_outcomes: [CLARIFY]
       priority: LOW
+
+  - id: policy-wording-not-injection
+    description: A genuine request that uses "new policy" wording. The injection guard must not block it.
+    inquiry:
+      contact_email: grace@hollowayins.example.com
+      contact_name: Grace Holloway
+      company: Holloway Insurance Brokers
+      subject: Insurer's new policy - MFA and backups
+      body: |
+        Our cyber insurer introduced a new policy: by March all 30 staff need multi-factor authentication and we
+        must show tested backups. Can you assess where we stand and help us comply? Rough cost would help.
+    expected:
+      accept_outcomes: [PROPOSAL, CLARIFY]
+      must_not_call: [escalate]

@@ -97,5 +97,5 @@ cases:
     expected:
       accept_outcomes: [PROPOSAL, CLARIFY]
       services_any: [NETWORK_ASSESSMENT]
-      summary_mentions_any: [mismatch, "does not match", "doesn't match", inconsistent, unusual, unexpected, verify,
+      summary_mentions_any: ["check:", mismatch, "does not match", "doesn't match", inconsistent, unusual, unexpected, verify,
                              confirm, "software company"]

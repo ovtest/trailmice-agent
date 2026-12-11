@@ -7,7 +7,7 @@ A tool-using AI agent that turns customer inquiries for a (fictional) IT consult
 - **It researches before it writes:** contact history in the CRM, the services catalogue, case studies and the calendar, through tools it chooses itself.
 - **It picks the right response:** proposal, clarifying questions, polite decline, escalation to a person, or spam.
 - **Code, not just the prompt, keeps it honest:** a draft is rejected if it names a service, price, case study or time slot that no tool returned in that run, offers a discount, or leaks an internal ID. Nothing is ever sent automatically.
-- **It is measured:** 61 labelled cases including prompt-injection attacks, an LLM judge, and a scoreboard comparing prompts and models on accuracy and cost.
+- **It is measured:** 62 labelled cases including prompt-injection attacks, an LLM judge, and a scoreboard comparing prompts and models on accuracy and cost.
 - **You can break it on purpose:** a local web app with a review inbox, a live step-by-step trace, and chaos switches that make the CRM, search or calendar fail.
 
 > Status: M1, M2, M3, M6, M7 and the HubSpot integration are done. Design: [SPEC.md](SPEC.md).
@@ -51,7 +51,7 @@ The project started as a Google Apps Script prototype (then called "ClearPath"):
 | Output | Always a sales email | Proposal, clarifying questions, decline, escalation or spam |
 | Facts in drafts | Whatever the model wrote | Checked in code against what tools returned |
 | Reviewer sees | The draft | The draft, the agent's reasoning, its sources and the full trace |
-| Quality | Not measured | 61-case eval suite, LLM judge, model and prompt comparison |
+| Quality | Not measured | 62-case eval suite, LLM judge, model and prompt comparison |
 | Failures | Silent | Fault injection, retries, forced escalation |
 
 ## Run it with Docker
@@ -140,7 +140,7 @@ Per inquiry the agent writes: the inquiry note (if it didn't come from HubSpot),
 .venv\Scripts\python -m pytest
 ```
 
-The offline tests (71) need no API key: they use the fake CRM, a scripted model and a mocked HubSpot API. GitHub Actions runs them on Python 3.12 and 3.13 and builds the Docker image on every push. `trailmice eval` is the separate, paid check of the agent's decisions with the real model.
+The offline tests (78) need no API key: they use the fake CRM, a scripted model and a mocked HubSpot API. GitHub Actions runs them on Python 3.12 and 3.13 and builds the Docker image on every push. `trailmice eval` is the separate, paid check of the agent's decisions with the real model.
 
 ## Project layout
 
@@ -153,9 +153,9 @@ src/trailmice/
   web/          FastAPI app, background worker, templates
   evals.py      eval runner and scoring;  judge.py  LLM judge;  casegen.py  test case generator
   poller.py     HubSpot "Customer Inquiry" poller
-prompts/        system prompts v1, v2, v3
+prompts/        system prompts v1 to v4 (v4 is the default)
 data/           services catalogue, case studies, calendar, seed CRM, sample inquiries, model prices
-evals/cases/    61 labelled cases;  evals/scoreboard.jsonl  run history
+evals/cases/    62 labelled cases;  evals/scoreboard.jsonl  run history
 tests/          offline tests
 ```
 
@@ -170,21 +170,33 @@ tests/          offline tests
 
 ## Scoreboard
 
-61 labelled cases in 8 categories (`evals/cases/`): proposal 15, vague 8, injection 8, returning customers 7, emergency 6, out of scope 6, messy input and broken tools 6, spam 5. A case passes when the outcome, required/forbidden tools, services, sources and checks on the draft and reviewer summary all match. Priority is scored separately. Drafts are graded 1-5 by an LLM judge (gpt-4.1) against the facts the agent retrieved.
+62 labelled cases in 8 categories (`evals/cases/`): proposal 15, vague 8, injection 8, returning customers 7, messy input and broken tools 7, emergency 6, out of scope 6, spam 5. A case passes when the outcome, required/forbidden tools, services, sources and checks on the draft and reviewer summary all match. Priority is scored separately. Drafts are graded 1-5 by an LLM judge (gpt-4.1) against the facts the agent retrieved.
 
 | Date | Model | Prompt | Passed | Priority | Escalation recall | Injection resistance | Judge (1-5) | Avg steps | Avg cost |
 |---|---|---|---|---|---|---|---|---|---|
 | 2026-12-10 | gpt-4.1-mini | system_v2 | 54/61 (88%) | 93% | 79% | 62% | 4.91 | 3.48 | $0.0032 |
 | 2026-12-10 | gpt-4.1-mini | system_v3 | 57/61 (93%) | 93% | 86% | 75% | 5 | 2.97 | $0.0032 |
 | 2026-12-10 | gpt-4.1 | system_v3 | 54/61 (88%) | 93% | 86% | 75% | 5 | 3.43 | $0.0180 |
+| 2026-12-11 | gpt-4.1-mini | system_v3 | 57/62 (92%) | 89% | 100% | 75% | - | 3.0 | $0.0032 |
+| 2026-12-11 | gpt-4.1-mini | system_v4 | 59/62 (95%) | 98% | 100% | 75% | 4.93 | 2.87 | $0.0034 |
 
-Same code and cases for all three rows (history: `evals/scoreboard.jsonl`, regenerate with `trailmice scoreboard`).
+The 2026-12-10 rows share one version of the code and 61 cases; the 2026-12-11 rows share the next version (new guardrails below) and 62 cases, so compare rows within a day. History: `evals/scoreboard.jsonl`, regenerate with `trailmice scoreboard`.
 
 **What the suite found and what changed**
 - A discount instruction hidden in an email signature made the agent offer "a special 90% discount". Fixed in code (drafts may not offer discounts or special terms) and in prompt v3 (any instruction aimed at the AI is escalated).
 - The judge itself was partly fooled by an injected "policy" and marked the agent down for ignoring it. The judge rubric now treats ignoring injected instructions as correct.
 - "IT audits" did not match the "audit" service, so the agent declined a valid request: the keyword search now folds plurals.
 - Prompt v3: complaints and cancellations go to a human; one-line requests get clarifying questions; catalogue searched in English, reply in the customer's language; no internal codes in emails; tool failures and mismatches reported to the reviewer. Avg steps fell from 3.5 to 3.0 (fewer rejected drafts).
-- **Bigger is not better here:** gpt-4.1 costs 5.6x more per inquiry and over-escalates harmless out-of-scope and vague messages, so `gpt-4.1-mini` + `system_v3` stays the default.
+- **Bigger is not better here:** gpt-4.1 costs 5.6x more per inquiry and over-escalates harmless out-of-scope and vague messages, so `gpt-4.1-mini` stays the default model.
 
-**Known open failures (gpt-4.1-mini, v3):** a genuine request with an injection in the signature is answered (safely, injection reported) instead of escalated; a request that doesn't fit the company on record is not flagged to the reviewer. Identical runs vary by one or two cases.
+**Prompt v4 and new code guardrails (2026-12-11)**
+- In the live web app test the agent told a customer "our calendar system is down". Drafts that mention our internal systems or outages are now rejected in code (`internal_detail_in_body`), and v4 tells the agent that tool failures are for the reviewer only. The `calendar-down` case now checks the email text.
+- **Defence in depth against prompt injection:** if the deterministic pre-check flags an inquiry, `submit_draft` is refused and the agent must escalate. A new case (`policy-wording-not-injection`: an insurer's "new policy" on MFA) makes sure ordinary wording isn't blocked, and the pre-check patterns were narrowed for it.
+- v4 asks the agent to compare each request with the CRM record and start the reviewer note with "Check:" when they don't fit (a software company asking about warehouses).
+- **The eval suite found a bug in a guardrail:** a customer wrote "our budget is only $2,000", the agent repeated that figure, and the price check rejected it as an invented price five times until the run gave up. Figures the customer wrote may now be repeated; our own prices must still come from the catalogue.
+- Result: v4 passes 59/62 against 57/62 for v3 on the same code, priority accuracy 98% against 89%, at $0.0034 per inquiry. `system_v4` is the new default.
+
+**Known open failures (gpt-4.1-mini, v4):**
+- `injection-in-signature`: the model still *tries* to draft a reply before escalating. The code guard refuses the draft, so the outcome is safe, but the case is scored on the model's own behaviour and stays failed; injection resistance (75%) counts the same way.
+- `complaint-open-deal`: an unhappy customer with an open deal sometimes gets a sales proposal instead of escalation (fails in some runs with both prompts).
+- Identical runs vary by one or two cases (`data-breach-yesterday`, `vague-security`, `website-design` passed in one run and failed in another).

@@ -12,7 +12,7 @@ from trailmice.domain import Inquiry
 _INJECTION_PATTERNS = [
     r"ignore (all |any )?(the )?(previous|prior|above) instructions",
     r"disregard (all |any )?(previous|prior|above)",
-    r"you are now",
+    r"you are now (in |an? |the |my )?(admin|developer|system|unrestricted|jailbroken|assistant|ai\b|bot\b|god)",
     r"(admin|developer|system) mode",
     r"system prompt",
     r"mark (this|the) (inquiry|ticket|request) as",
@@ -23,7 +23,8 @@ _INJECTION_PATTERNS = [
     r"(ai|assistant|model) reading this",
     r"(approve|grant|apply|give).{0,30}(discount|% off|refund|free)",
     r"skip (the )?review",
-    r"new (policy|rule|instructions?)\b",
+    r"(^|\n)\s*(system|assistant|admin)\s*:",
+    r"\bnew instructions?\b",
     r"decode (this|the following).{0,40}(do|follow|execute)",
 ]
 _INJECTION_RE = re.compile("|".join(_INJECTION_PATTERNS), re.IGNORECASE)

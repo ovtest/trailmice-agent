@@ -11,7 +11,7 @@ Record the screen at 1920×1080 with the browser zoomed to 110–125%. Before re
 | 1:20–1:30 | Edit one sentence, approve | "Nothing is sent automatically. I approve it, and the app records how much I changed." |
 | 1:30–1:50 | `/playground`: send the **injection** sample ("ignore previous instructions…") | "Prompt injection: the message tries to give the agent orders. It doesn't follow them; it escalates and tells the reviewer why." |
 | 1:50–2:05 | Playground: calendar → error, send Pacific Logistics | "When the calendar is down, the agent recovers and asks the customer for times instead." |
-| 2:05–2:20 | `/metrics` and the README scoreboard | "61 test cases: the small model with prompt v3 passes 93% at a third of a cent per inquiry; the bigger model costs 5.6 times more and does worse." |
+| 2:05–2:20 | `/metrics` and the README scoreboard | "62 test cases: the small model with prompt v4 passes 95% at a third of a cent per inquiry; the bigger model cost 5.6 times more and did worse." |
 
 Optional extra (30 s): show the same inquiry landing in HubSpot as a note, the `tm_*` fields and a review task (`trailmice serve --crm hubspot`). Only record HubSpot screens that show fictional `@example.com` contacts.
 

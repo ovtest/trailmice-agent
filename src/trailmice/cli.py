@@ -249,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--company")
     tr.add_argument("--model", help="OpenAI model (default: TRAILMICE_MODEL or gpt-4.1-mini)")
     tr.add_argument("--crm", choices=["fake", "hubspot"], help="CRM to use (default: TRAILMICE_CRM or fake)")
-    tr.add_argument("--prompt", help="prompt version in prompts/ (default: TRAILMICE_PROMPT or system_v3)")
+    tr.add_argument("--prompt", help="prompt version in prompts/ (default: TRAILMICE_PROMPT or system_v4)")
 
     ls = sub.add_parser("list", help="list inquiries")
     ls.add_argument("--state", choices=[s.value for s in State])
@@ -259,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = sub.add_parser("eval", help="run the labelled test cases and score the agent")
     ev.add_argument("--model", help="OpenAI model (default: TRAILMICE_MODEL or gpt-4.1-mini)")
-    ev.add_argument("--prompt", help="prompt version in prompts/ (default: TRAILMICE_PROMPT or system_v3)")
+    ev.add_argument("--prompt", help="prompt version in prompts/ (default: TRAILMICE_PROMPT or system_v4)")
     ev.add_argument("--case", action="append", help="run only this case id or category (repeatable)")
     ev.add_argument("--smoke", action="store_true", help="run only the quick smoke subset")
     ev.add_argument("--judge", action="store_true", help="grade drafts with an LLM judge (extra cost)")
