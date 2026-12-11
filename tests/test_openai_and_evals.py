@@ -82,8 +82,8 @@ def test_eval_case_scoring(settings, samples):
 
 
 def test_greenfield_script_passes_its_eval_case(settings, samples):
-    import yaml
-    case = yaml.safe_load((PROJECT_ROOT / "evals" / "cases" / "greenfield-proposal.yaml").read_text(encoding="utf-8"))
+    from trailmice.evals import load_cases
+    case = load_cases(PROJECT_ROOT / "evals" / "cases", only=["greenfield-proposal"])[0]
     r = run_case(case, settings, ScriptedLLM.from_file(PROJECT_ROOT / "scripts" / "greenfield_proposal.yaml"), samples)
     assert r.passed, r.failures
 

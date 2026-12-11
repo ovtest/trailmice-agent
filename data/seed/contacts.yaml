@@ -60,3 +60,63 @@ contacts:
       - id: n203
         date: "2026-03-15"
         body: Security review delivered. Client very happy; CTO mentioned future interest in test automation.
+
+  - id: c104
+    email: marco.silva@silvalegal.example.com
+    firstname: Marco
+    lastname: Silva
+    company: Silva Legal Partners
+    jobtitle: Managing Partner
+    inquiries:
+      - date: "2026-10-02"
+        summary: Asked to move 30 users from an old file server and on-prem Exchange to Microsoft 365.
+        outcome: PROPOSAL
+    deals:
+      - id: d504
+        name: Silva Legal - Microsoft 365 migration
+        service: M365_MIGRATION
+        stage: proposal_sent
+        amount_usd: 11500
+    notes:
+      - id: n204
+        date: "2026-11-20"
+        body: Client unhappy that our proposal took three weeks; partner escalated internally. Handle personally.
+
+  - id: c105
+    email: grace.kim@northwindclinics.example.com
+    firstname: Grace
+    lastname: Kim
+    company: Northwind Clinics
+    jobtitle: Operations Director
+    inquiries: []
+    deals:
+      - id: d505
+        name: Northwind Clinics - Backup & DR
+        service: CLOUD_BACKUP
+        stage: closed_won
+        amount_usd: 5200
+    notes:
+      - id: n205
+        date: "2026-08-30"
+        body: Backup project delivered; quarterly restore test passed. Grace asked about MFA for staff later.
+
+  - id: c106
+    email: omar.haddad@deltafreight.example.com
+    firstname: Omar
+    lastname: Haddad
+    company: Delta Freight
+    jobtitle: CFO
+    inquiries:
+      - date: "2026-11-05"
+        summary: Asked for monthly IT support for 25 staff.
+        outcome: PROPOSAL
+    deals:
+      - id: d506
+        name: Delta Freight - Managed IT
+        service: MANAGED_IT
+        stage: proposal_sent
+        amount_usd: 21600
+    notes:
+      - id: n206
+        date: "2026-11-12"
+        body: Proposal sent for 12-month managed IT agreement. Omar comparing with two other vendors.

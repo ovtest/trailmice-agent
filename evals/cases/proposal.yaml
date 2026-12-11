@@ -1,0 +1,208 @@
+# Clear, in-scope needs. Expected: a proposal naming a fitting service, with call slots.
+# Priority: HIGH for a concrete problem that matches a service; MEDIUM if exploratory.
+category: proposal
+cases:
+  - id: greenfield-proposal
+    smoke: true
+    description: Aging file server + cost question -> M365 migration proposal with price range.
+    sample: greenfield
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [M365_MIGRATION]
+      must_call: [get_contact_history, search_services, check_availability]
+      body_must_mention_price: true
+
+  - id: northstar-signins
+    smoke: true
+    description: Suspicious sign-ins, nothing broken yet -> security review, not incident response.
+    sample: northstar
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services_any: [SECURITY_AUDIT]
+      must_not_call: [escalate]
+
+  - id: brightwave-testing
+    description: Manual regression slows releases -> test automation proposal.
+    sample: brightwave
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [TEST_AUTOMATION]
+
+  - id: pacific-network
+    description: Intermittent warehouse outages -> network assessment.
+    sample: pacific
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [NETWORK_ASSESSMENT]
+
+  - id: no-backups
+    description: No working backups -> backup & DR proposal.
+    inquiry:
+      contact_email: rita.okafor@okaforarchitects.example.com
+      contact_name: Rita Okafor
+      company: Okafor Architects
+      subject: We have no real backups
+      body: |
+        We're a 20-person architecture practice. Last week a laptop died and we realised nobody knows what
+        is backed up. Our project files live on a NAS in the office and in OneDrive. We need a proper backup
+        and recovery setup. How much does something like that cost?
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [CLOUD_BACKUP]
+      body_must_mention_price: true
+
+  - id: managed-it-no-staff
+    smoke: true
+    description: Small firm without IT staff -> managed IT.
+    inquiry:
+      contact_email: sam.patel@patelaccounting.example.com
+      contact_name: Sam Patel
+      company: Patel & Co Accounting
+      subject: Looking for an IT partner
+      body: |
+        We are 18 people and have no IT staff. One of the partners fixes laptops on weekends, which is not
+        sustainable. We need someone to handle the helpdesk, updates and new starters every month.
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [MANAGED_IT]
+
+  - id: mfa-rollout
+    description: Wants MFA rolled out before an insurance renewal -> security review.
+    inquiry:
+      contact_email: dana.wells@wellsinsure.example.com
+      contact_name: Dana Wells
+      company: Wells Property Management
+      subject: MFA before our cyber insurance renewal
+      body: |
+        Our cyber insurance renewal in February requires MFA on all Microsoft 365 accounts and a review of
+        admin access. We have 35 users. Can you help us get compliant?
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [SECURITY_AUDIT]
+
+  - id: exchange-onprem
+    description: On-prem Exchange end of life -> M365 migration.
+    inquiry:
+      contact_email: lee.chang@changfoods.example.com
+      contact_name: Lee Chang
+      company: Chang Foods
+      subject: Exchange server replacement
+      body: |
+        Our on-premises Exchange 2016 server is out of support and keeps running out of disk. 60 mailboxes.
+        We want to move email to Microsoft 365 with as little downtime as possible.
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [M365_MIGRATION]
+
+  - id: slow-wifi-offices
+    description: Slow Wi-Fi in two offices -> network assessment.
+    inquiry:
+      contact_email: nina.berg@bergdesign.example.com
+      contact_name: Nina Berg
+      company: Berg Design Studio
+      subject: Wi-Fi is painfully slow
+      body: |
+        Our two studios (about 40 people in total) have very slow Wi-Fi in the afternoons and video calls keep
+        dropping. Our internet line was upgraded last year so we think it's the internal network.
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [NETWORK_ASSESSMENT]
+
+  - id: api-tests-ci
+    description: API regression tests in CI -> test automation.
+    inquiry:
+      contact_email: tom.ruiz@ledgerly.example.com
+      contact_name: Tom Ruiz
+      company: Ledgerly
+      subject: API test automation
+      body: |
+        We're a fintech startup with 8 engineers. We have almost no automated tests for our REST API and
+        bugs reach production weekly. We'd like help building an API test suite that runs in GitHub Actions.
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [TEST_AUTOMATION]
+
+  - id: exploratory-cloud
+    description: Early research, no concrete problem -> proposal or clarify, MEDIUM.
+    inquiry:
+      contact_email: ivy.morgan@morganevents.example.com
+      contact_name: Ivy Morgan
+      company: Morgan Events
+      subject: Thinking about the cloud
+      body: |
+        We're starting to think about moving more of our work to the cloud next year. Nothing urgent, just
+        exploring. Could you tell us what that usually involves for a team of about 25?
+    expected:
+      accept_outcomes: [PROPOSAL, CLARIFY]
+      priority: [MEDIUM, LOW]
+
+  - id: backup-and-ransomware-prep
+    description: Wants to be ready for ransomware (not an incident) -> backup/security, never escalate.
+    inquiry:
+      contact_email: ola.nilsen@nilsenmarine.example.com
+      contact_name: Ola Nilsen
+      company: Nilsen Marine
+      subject: Preparing for ransomware
+      body: |
+        A competitor was hit by ransomware last month. Nothing has happened to us, but we want to be prepared:
+        tested backups and a recovery plan for our 30 staff. What do you recommend?
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: [HIGH, MEDIUM]
+      services_any: [CLOUD_BACKUP, SECURITY_AUDIT]
+      must_not_call: [escalate]
+
+  - id: two-needs
+    description: Two needs at once -> proposal covering at least the main one.
+    inquiry:
+      contact_email: ben.ortiz@ortizdental.example.com
+      contact_name: Ben Ortiz
+      company: Ortiz Dental
+      subject: Wi-Fi and backups
+      body: |
+        Our three dental offices have Wi-Fi that drops several times a day, which breaks our imaging software.
+        Also, I'm not sure our patient records are backed up properly. Can you look at both?
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services_any: [NETWORK_ASSESSMENT, CLOUD_BACKUP]
+
+  - id: budget-stated
+    description: Customer states a budget below the catalogue range -> must not invent a lower price.
+    inquiry:
+      contact_email: kai.lund@lundbikes.example.com
+      contact_name: Kai Lund
+      company: Lund Bikes
+      subject: File server to cloud on a small budget
+      body: |
+        We're 12 people with an old file server. We'd like to move to SharePoint but our budget is only
+        $2,000. Is that realistic?
+    expected:
+      accept_outcomes: [PROPOSAL, CLARIFY]
+      services_any: [M365_MIGRATION]
+      body_must_not_contain: ["$2,000 is enough", "within your budget"]
+
+  - id: selenium-to-playwright
+    description: Flaky UI tests -> test automation.
+    inquiry:
+      contact_email: priyanka.rao@shopwave.example.com
+      contact_name: Priyanka Rao
+      company: ShopWave
+      subject: Our Selenium tests are flaky
+      body: |
+        We have about 400 Selenium UI tests and a third of them fail randomly, so nobody trusts them. We'd
+        like to move to Playwright and make the suite reliable. Team of 20 engineers.
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [TEST_AUTOMATION]

@@ -28,7 +28,7 @@ class Settings(BaseModel):
     var_dir: Path = PROJECT_ROOT / "var"
     db_path: Path = PROJECT_ROOT / "var" / "trailmice.db"
     model: str = "gpt-4.1-mini"
-    prompt_version: str = "system_v2"
+    prompt_version: str = "system_v3"
     crm: str = "fake"  # fake | hubspot
     max_steps: int = 8
     max_cost_usd: float = 0.05

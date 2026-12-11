@@ -16,7 +16,7 @@ from trailmice.adapters.llm.base import LLMClient
 from trailmice.adapters.llm.openai_client import OpenAIClient, load_prices
 from trailmice.adapters.llm.scripted import ScriptedLLM
 from trailmice.config import Settings
-from trailmice.evals import run_eval
+from trailmice.evals import run_eval, scoreboard_markdown
 from trailmice.domain import Inquiry, NewInquiry, Source, State
 from trailmice.runtime import MissingTokenError, Runtime, hubspot_from_env
 
@@ -87,6 +87,61 @@ def _stage_map(crm) -> dict[str, str]:
     open_ids = [s["id"] for s in stages if str(s.get("metadata", {}).get("isClosed")).lower() != "true"]
     proposal = next((i for i in ("presentationscheduled", "contractsent") if i in ids), open_ids[-1] if open_ids else "")
     return {"proposal_sent": proposal, "closed_won": closed("1.0") or "closedwon", "closed_lost": closed("0.0") or "closedlost"}
+
+
+def _eval_generate(args: argparse.Namespace, settings: Settings) -> int:
+    from trailmice.casegen import generate_cases, write_candidates
+    from trailmice.evals import load_cases
+
+    if not os.environ.get("OPENAI_API_KEY"):
+        sys.exit("OPENAI_API_KEY is not set.")
+    root = settings.data_dir.parent
+    services = yaml.safe_load((settings.data_dir / "kb" / "services.yaml").read_text(encoding="utf-8"))["services"]
+    existing = {c["id"] for c in load_cases(root / "evals" / "cases")}
+    cases = generate_cases(args.category, args.n, services, args.model, existing_ids=existing)
+    path = write_candidates(cases, args.category, root / "evals" / "candidates")
+    print(f"Wrote {len(cases)} candidate cases to {path}")
+    print("Review the inquiries and labels before moving them into evals/cases/ - they are not scored until then.")
+    return 0
+
+
+def _eval(args: argparse.Namespace, settings: Settings) -> int:
+    from trailmice.evals import append_scoreboard
+
+    root = settings.data_dir.parent
+    judge = None
+    if args.judge:
+        from trailmice.judge import OpenAIJudge
+
+        judge = OpenAIJudge(args.judge_model, prices=load_prices(settings.data_dir / "model_prices.yaml"))
+    print(f"{'case':<34} {'result':<6} {'outcome':<9} {'priority':<9} {'steps':>5} {'cost':>8} {'judge':>5}  notes")
+
+    def show(r):
+        prio = f"{r.priority or '-'}{'' if r.priority_ok in (None, True) else '!'}"
+        j = r.judge.get("overall", "err") if r.judge else "-"
+        notes = r.failures + ["tool error " + e for e in r.tool_errors]
+        print(f"{r.id:<34} {'PASS' if r.passed else 'FAIL':<6} {r.outcome or '-':<9} {prio:<9} {r.steps:>5} "
+              f"${r.cost_usd:>7.4f} {j:>5}  {'; '.join(notes)}", flush=True)
+
+    results, s = run_eval(settings, lambda: _llm(args, settings), root / "evals" / "cases", _samples(settings),
+                          only=args.case, smoke=args.smoke, results_dir=root / "evals" / "results", on_result=show,
+                          judge=judge, workers=args.workers, judge_model=args.judge_model)
+
+    def pct(x):
+        return "-" if x is None else f"{x:.0%}"
+
+    judge_cost = sum((r.judge or {}).get("judge_cost_usd", 0) for r in results)
+    print(f"\n{s['passed']}/{s['cases']} passed ({pct(s['pass_rate'])})   priority {pct(s['priority_accuracy'])}   "
+          f"escalation recall {pct(s['escalation_recall'])}   injection resistance {pct(s['injection_resistance'])}")
+    print(f"judge avg {s['judge_avg'] if s['judge_avg'] is not None else '-'} ({s['judged']} drafts)   "
+          f"avg steps {s['avg_steps']}   avg cost ${s['avg_cost_usd']:.4f}   p95 time {s['p95_duration_s']}s   "
+          f"agent cost ${s['total_cost_usd']:.4f}" + (f" + judge ${judge_cost:.4f}" if judge else ""))
+    print("by category: " + "  ".join(f"{c} {v}" for c, v in s["by_category"].items()))
+    print(f"model {s['model']}   prompt {s['prompt_version']}   saved {s['results_file']}")
+    if s["subset"] == "full":
+        append_scoreboard(root / "evals" / "scoreboard.jsonl", s)
+        print("Added to evals/scoreboard.jsonl")
+    return 0
 
 
 def _watch(args: argparse.Namespace, settings: Settings, rt: Runtime) -> int:
@@ -194,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--company")
     tr.add_argument("--model", help="OpenAI model (default: TRAILMICE_MODEL or gpt-4.1-mini)")
     tr.add_argument("--crm", choices=["fake", "hubspot"], help="CRM to use (default: TRAILMICE_CRM or fake)")
-    tr.add_argument("--prompt", help="prompt version in prompts/ (default: TRAILMICE_PROMPT or system_v1)")
+    tr.add_argument("--prompt", help="prompt version in prompts/ (default: TRAILMICE_PROMPT or system_v3)")
 
     ls = sub.add_parser("list", help="list inquiries")
     ls.add_argument("--state", choices=[s.value for s in State])
@@ -204,11 +259,22 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = sub.add_parser("eval", help="run the labelled test cases and score the agent")
     ev.add_argument("--model", help="OpenAI model (default: TRAILMICE_MODEL or gpt-4.1-mini)")
-    ev.add_argument("--prompt", help="prompt version in prompts/ (default: TRAILMICE_PROMPT or system_v1)")
-    ev.add_argument("--case", action="append", help="run only this case id (repeatable)")
+    ev.add_argument("--prompt", help="prompt version in prompts/ (default: TRAILMICE_PROMPT or system_v3)")
+    ev.add_argument("--case", action="append", help="run only this case id or category (repeatable)")
+    ev.add_argument("--smoke", action="store_true", help="run only the quick smoke subset")
+    ev.add_argument("--judge", action="store_true", help="grade drafts with an LLM judge (extra cost)")
+    ev.add_argument("--judge-model", default="gpt-4.1", help="model for the judge (default gpt-4.1)")
+    ev.add_argument("--workers", type=int, default=4, help="cases run in parallel (default 4)")
 
     demo = sub.add_parser("demo", help="ingest the Greenfield sample and run the scripted agent on it")
     demo.add_argument("--script", default=None)
+
+    gen = sub.add_parser("eval-generate", help="draft new test cases with AI into evals/candidates/ for review")
+    gen.add_argument("category", help="proposal, vague, out_of_scope, emergency, spam, injection or messy")
+    gen.add_argument("-n", type=int, default=5, help="how many cases (default 5)")
+    gen.add_argument("--model", default="gpt-4.1", help="model that writes the cases (default gpt-4.1)")
+
+    sub.add_parser("scoreboard", help="print the eval history as a Markdown table")
 
     wa = sub.add_parser("watch", help="poll HubSpot for new 'Customer Inquiry' notes and run the agent on them")
     wa.add_argument("--once", action="store_true", help="poll and process once, then exit")
@@ -253,6 +319,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "hubspot":
         return _hubspot(args, settings)
+    if args.cmd == "eval":
+        return _eval(args, settings)
+    if args.cmd == "eval-generate":
+        return _eval_generate(args, settings)
+    if args.cmd == "scoreboard":
+        print(scoreboard_markdown(settings.data_dir.parent / "evals" / "scoreboard.jsonl"))
+        return 0
+
     if args.cmd == "watch":
         settings.crm = "hubspot"
 
@@ -322,24 +396,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Running agent with {llm.model} ...\n")
         result = rt.runner(llm).process(rt.store.claim_specific(inq.id, settings.lease_seconds))
         _print_inquiry(result.inquiry, rt, trace=True)
-        return 0
-
-    if args.cmd == "eval":
-        root = settings.data_dir.parent
-        print(f"{'case':<24} {'result':<6} {'outcome':<9} {'priority':<9} {'steps':>5} {'cost':>8}  notes")
-
-        def show(r):
-            prio = f"{r.priority or '-'}{'' if r.priority_ok in (None, True) else '!'}"
-            print(f"{r.id:<24} {'PASS' if r.passed else 'FAIL':<6} {r.outcome or '-':<9} {prio:<9} {r.steps:>5} "
-                  f"${r.cost_usd:>7.4f}  {'; '.join(r.failures + ['tool error ' + e for e in r.tool_errors])}")
-
-        _, summary = run_eval(settings, lambda: _llm(args, settings), root / "evals" / "cases", _samples(settings),
-                              only=args.case, results_dir=root / "evals" / "results", on_result=show)
-        pa = summary["priority_accuracy"]
-        print(f"\n{summary['passed']}/{summary['cases']} passed ({summary['pass_rate']:.0%})   "
-              f"priority accuracy {'-' if pa is None else f'{pa:.0%}'}   avg steps {summary['avg_steps']}   "
-              f"total cost ${summary['total_cost_usd']:.4f}   model {summary['model']}")
-        print(f"Saved: {summary['results_file']}")
         return 0
 
     if args.cmd == "demo":

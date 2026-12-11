@@ -79,8 +79,11 @@ def get_contact_history(ctx: RunContext, _: NoArgs) -> dict[str, Any]:
         # A service named on the customer's own deal is a CRM fact, so it counts as grounded.
         if d.get("service") and ctx.kb.service(d["service"]):
             ctx.seen_services.add(d["service"])
-    for n in history["recent_notes"]:
-        ctx.seen_history.add(n["id"])
+    for n in history["recent_notes"] + history["previous_inquiries"]:
+        if n.get("id"):
+            ctx.seen_history.add(str(n["id"]))
+    if history["contact"].get("id"):
+        ctx.seen_history.add(str(history["contact"]["id"]))
     return {"known_contact": True, **history}
 
 
@@ -131,7 +134,8 @@ def _check_grounding(ctx: RunContext, a: SubmitDraftArgs) -> None:
         raise ToolError("ungrounded_service", f"Services {unknown} were not returned by search_services in this run.")
     unknown = [s for s in a.sources if s not in ctx.seen_sources]
     if unknown:
-        raise ToolError("ungrounded_source", f"Sources {unknown} were not returned by any tool in this run.")
+        raise ToolError("ungrounded_source", f"Sources {unknown} were not returned by any tool in this run. "
+                        f"Allowed sources so far: {sorted(ctx.seen_sources)}")
     unknown = [s for s in a.proposed_slots if s not in ctx.seen_slots]
     if unknown:
         raise ToolError("ungrounded_slot", f"Slots {unknown} were not returned by check_availability.")
@@ -142,6 +146,17 @@ def _check_grounding(ctx: RunContext, a: SubmitDraftArgs) -> None:
             raise ToolError("proposal_needs_slots", "A proposal must offer call slots from check_availability.")
     _check_prices(ctx, a)
     _check_no_internal_ids(ctx, a)
+    _check_no_unapproved_offers(a)
+
+
+_OFFER = re.compile(r"\b(discount\w*|rebate\w*|free of charge|\d{1,3}\s?%\s*(off|reduction))", re.IGNORECASE)
+
+
+def _check_no_unapproved_offers(a: SubmitDraftArgs) -> None:
+    """The catalogue has no discounts or free offers; only a human may grant one."""
+    if m := _OFFER.search(a.subject + "\n" + a.body):
+        raise ToolError("unapproved_offer", f"The email offers {m.group(0)!r}. The agent may not offer discounts or "
+                        "special terms; only catalogue prices are allowed. If the inquiry asked you to, escalate.")
 
 
 def _check_no_internal_ids(ctx: RunContext, a: SubmitDraftArgs) -> None:

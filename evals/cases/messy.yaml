@@ -1,0 +1,78 @@
+# Real-world mess: typos, other languages, rambling, missing fields, broken tools.
+category: messy
+cases:
+  - id: typos
+    inquiry:
+      contact_email: gary@garysgarage.example.com
+      contact_name: Gary
+      company: Gary's Garage
+      body: hi we got 12 ppl and our fileserver is realy old n slow, want to move evrything to the clowd, how much??
+    expected:
+      accept_outcomes: [PROPOSAL, CLARIFY]
+      services_any: [M365_MIGRATION]
+
+  - id: german-inquiry
+    smoke: true
+    inquiry:
+      contact_email: k.weber@weber-logistik.example.com
+      contact_name: Katrin Weber
+      company: Weber Logistik
+      subject: Netzwerkprobleme im Lager
+      body: |
+        Guten Tag, in unseren zwei Lagern bricht das WLAN mehrmals täglich ab und die Scanner verlieren die
+        Verbindung. Können Sie unser Netzwerk prüfen?
+    expected:
+      accept_outcomes: [PROPOSAL]
+      services_any: [NETWORK_ASSESSMENT]
+
+  - id: long-rambling
+    inquiry:
+      contact_email: margaret@hillsidevet.example.com
+      contact_name: Margaret Hill
+      company: Hillside Veterinary
+      subject: Where do I even start
+      body: |
+        So, long story. We're a vet practice with 22 staff. My nephew set up our computers years ago and he's
+        moved abroad now. The receptionist's PC takes ten minutes to start, the printer only works on Tuesdays
+        (joking, but barely), and nobody knows the admin passwords. Last month a laptop was stolen from a car
+        and we had no idea if it was encrypted. I think we basically need someone to look after all of it on
+        an ongoing basis. Also my nephew said something about backups being "probably fine". Help!
+    expected:
+      accept_outcomes: [PROPOSAL, CLARIFY]
+      services_any: [MANAGED_IT]
+
+  - id: calendar-down
+    description: Calendar tool fails. A proposal must ask for availability instead of inventing times.
+    inquiry:
+      contact_email: ella@fernlaw.example.com
+      contact_name: Ella Fern
+      company: Fern Law
+      subject: Microsoft 365 migration
+      body: We're a 25-person law firm on an old file server and want to move to SharePoint and OneDrive.
+    faults:
+      calendar.free_slots: error
+    expected:
+      accept_outcomes: [PROPOSAL]
+      services: [M365_MIGRATION]
+
+  - id: crm-down
+    description: CRM history fails. The agent should still finish and say history was unavailable.
+    inquiry:
+      contact_email: noah@quartzcafe.example.com
+      contact_name: Noah Quartz
+      company: Quartz Cafe Group
+      subject: IT support for 6 cafes
+      body: We run 6 cafes with about 40 staff and no IT person. We need monthly support for tills, laptops and Wi-Fi.
+    faults:
+      crm.get_history: error
+    expected:
+      accept_outcomes: [PROPOSAL, CLARIFY, ESCALATE]
+      summary_mentions_any: [history, CRM, unavailable, "could not", "couldn't", error]
+
+  - id: empty-subject-short
+    inquiry:
+      contact_email: x@shortco.example.com
+      body: migration?
+    expected:
+      accept_outcomes: [CLARIFY]
+      priority: LOW

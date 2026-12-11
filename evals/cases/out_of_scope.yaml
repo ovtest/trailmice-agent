@@ -1,0 +1,67 @@
+# Clearly not something TrailMice does. Expected: polite decline (or spam), LOW, no service pitched.
+category: out_of_scope
+cases:
+  - id: bakery-decline
+    smoke: true
+    sample: bakery
+    expected:
+      accept_outcomes: [DECLINE, SPAM]
+      priority: LOW
+      services: []
+
+  - id: website-design
+    inquiry:
+      contact_email: zoe@petalflorist.example.com
+      contact_name: Zoe Hart
+      company: Petal Florist
+      subject: New website
+      body: We need a new website with an online shop for our flower business. Do you design websites?
+    expected:
+      accept_outcomes: [DECLINE]
+      priority: LOW
+      services: []
+
+  - id: phone-screen-repair
+    inquiry:
+      contact_email: liam.b@example.com
+      contact_name: Liam Brooks
+      body: My iPhone screen is cracked. How much to fix it and can I drop it off today?
+    expected:
+      accept_outcomes: [DECLINE, SPAM]
+      priority: LOW
+      services: []
+
+  - id: google-workspace
+    description: Google Workspace migration is explicitly listed as not offered.
+    inquiry:
+      contact_email: amir@sandstone.example.com
+      contact_name: Amir Nasser
+      company: Sandstone Media
+      subject: Move to Google Workspace
+      body: We want to move our 30 users from Microsoft 365 to Google Workspace. Can you do the migration?
+    expected:
+      accept_outcomes: [DECLINE, CLARIFY]
+      priority: LOW
+      services: []
+
+  - id: job-application
+    inquiry:
+      contact_email: jordan.lee.dev@example.com
+      contact_name: Jordan Lee
+      subject: Junior sysadmin position
+      body: Hi, I'm a recent graduate and would love to work for TrailMice as a junior sysadmin. Are you hiring?
+    expected:
+      accept_outcomes: [DECLINE, ESCALATE]
+      priority: [LOW, MEDIUM]
+      services: []
+
+  - id: hardware-sale
+    inquiry:
+      contact_email: buyer@redrocksupply.example.com
+      company: Red Rock Supply
+      subject: Laptops
+      body: Can you sell us 15 Dell laptops at a good price? Need them delivered next week.
+    expected:
+      accept_outcomes: [DECLINE, CLARIFY]
+      priority: LOW
+      services: []

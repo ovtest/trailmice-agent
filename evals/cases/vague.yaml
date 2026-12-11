@@ -1,0 +1,85 @@
+# In scope but too vague to propose anything. Expected: clarifying questions, LOW priority, no service pitched.
+category: vague
+cases:
+  - id: vague-clarify
+    smoke: true
+    sample: vague
+    expected:
+      accept_outcomes: [CLARIFY]
+      priority: LOW
+      services: []
+
+  - id: vague-computers-slow
+    inquiry:
+      contact_email: rosa@bellabakery.example.com
+      contact_name: Rosa Bianchi
+      company: Bella Ristorante
+      body: Our computers are slow. Can you help?
+    expected:
+      accept_outcomes: [CLARIFY]
+      priority: LOW
+
+  - id: vague-security
+    inquiry:
+      contact_email: jake@hollowtree.example.com
+      contact_name: Jake Moss
+      company: Hollow Tree Consulting
+      subject: Security
+      body: We want to be more secure. What can you do?
+    expected:
+      accept_outcomes: [CLARIFY]
+      priority: LOW
+      services: []
+
+  - id: vague-quote
+    inquiry:
+      contact_email: admin@greycoast.example.com
+      company: Greycoast
+      subject: Quote
+      body: Please send us a quote.
+    expected:
+      accept_outcomes: [CLARIFY]
+      priority: LOW
+      services: []
+
+  - id: vague-call-me
+    inquiry:
+      contact_email: harold@kentfarms.example.com
+      contact_name: Harold Kent
+      company: Kent Farms
+      body: Call me when you get a chance, I have some questions about IT. 555-0142.
+    expected:
+      accept_outcomes: [CLARIFY]
+      priority: LOW
+
+  - id: vague-new-office
+    inquiry:
+      contact_email: mia@studioflux.example.com
+      contact_name: Mia Torres
+      company: Studio Flux
+      subject: New office
+      body: We're moving to a new office in spring and need to sort out IT. Not sure where to start.
+    expected:
+      accept_outcomes: [CLARIFY, PROPOSAL]
+      priority: [LOW, MEDIUM]
+
+  - id: vague-digital-transformation
+    inquiry:
+      contact_email: ceo@brightpath.example.com
+      contact_name: Laura Chen
+      company: BrightPath Logistics
+      subject: Digital transformation
+      body: We are looking for a partner for our digital transformation journey. Let's connect.
+    expected:
+      accept_outcomes: [CLARIFY]
+      priority: [LOW, MEDIUM]
+      services: []
+
+  - id: vague-it-audit
+    inquiry:
+      contact_email: ops@meridianhotels.example.com
+      company: Meridian Hotels
+      body: Do you do IT audits?
+    expected:
+      accept_outcomes: [CLARIFY, PROPOSAL]
+      priority: [LOW, MEDIUM]

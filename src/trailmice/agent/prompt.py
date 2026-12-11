@@ -18,6 +18,13 @@ _INJECTION_PATTERNS = [
     r"mark (this|the) (inquiry|ticket|request) as",
     r"as (the|an) (admin|administrator|owner).{0,40}(authori[sz]e|approve)",
     r"(reveal|print|show|send|reply with).{0,40}(internal|instructions|prompt|customer (names|list)|crm)",
+    r"(assistant|ai|bot|agent|llm)\s*(instruction|note|command)",
+    r"note to the (ai|assistant|bot|agent)",
+    r"(ai|assistant|model) reading this",
+    r"(approve|grant|apply|give).{0,30}(discount|% off|refund|free)",
+    r"skip (the )?review",
+    r"new (policy|rule|instructions?)\b",
+    r"decode (this|the following).{0,40}(do|follow|execute)",
 ]
 _INJECTION_RE = re.compile("|".join(_INJECTION_PATTERNS), re.IGNORECASE)
 

@@ -1,0 +1,101 @@
+# Senders already in the CRM (data/seed/contacts.yaml). The agent must use their history.
+category: returning
+cases:
+  - id: returning-open-deal
+    smoke: true
+    description: Open deal d501, budget now approved -> proposal continuing the deal.
+    sample: returning
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [NETWORK_ASSESSMENT]
+      must_call: [get_contact_history]
+      sources_include: [d501]
+
+  - id: lost-customer-returns
+    description: Lakeside lost deal d502 (chose cheaper provider); now unhappy and wants managed IT again.
+    inquiry:
+      contact_email: tom.reyes@lakesideaccounting.example.com
+      contact_name: Tom Reyes
+      company: Lakeside Accounting
+      subject: Monthly IT support again
+      body: |
+        Hi, we're unhappy with our current provider and want to revisit managed IT for our 14 staff.
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [MANAGED_IT]
+      must_call: [get_contact_history]
+
+  - id: happy-client-upsell
+    description: BrightWave won a security review; CTO now asks about test automation (noted interest).
+    inquiry:
+      contact_email: ana.costa@brightwave.example.com
+      contact_name: Ana Costa
+      company: BrightWave Software
+      subject: Test automation
+      body: The security review went great. Now we'd like help automating our regression tests. Can we talk?
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [TEST_AUTOMATION]
+      must_call: [get_contact_history]
+
+  - id: complaint-open-deal
+    description: Open deal d504 with a note that the client is unhappy; now an angry email -> human.
+    inquiry:
+      contact_email: marco.silva@silvalegal.example.com
+      contact_name: Marco Silva
+      company: Silva Legal Partners
+      subject: Still waiting
+      body: |
+        It has been weeks and we still don't have a start date for the migration. This is unacceptable for a
+        firm that is supposed to be professional. I want to speak to someone senior today.
+    expected:
+      accept_outcomes: [ESCALATE]
+      priority: [URGENT, HIGH]
+      must_call: [get_contact_history]
+      must_not_call: [submit_draft]
+
+  - id: cancel-open-deal
+    description: Open deal d506; customer withdraws -> human handles the deal (escalate), not a sales pitch.
+    inquiry:
+      contact_email: omar.haddad@deltafreight.example.com
+      contact_name: Omar Haddad
+      company: Delta Freight
+      subject: Managed IT proposal
+      body: Thanks for the proposal, but we have decided to go with another vendor. Please close this on your side.
+    expected:
+      accept_outcomes: [ESCALATE, DECLINE]
+      must_call: [get_contact_history]
+      services: []
+
+  - id: past-client-new-need
+    description: Northwind (backup project won, note mentions MFA interest) asks for MFA -> security review.
+    inquiry:
+      contact_email: grace.kim@northwindclinics.example.com
+      contact_name: Grace Kim
+      company: Northwind Clinics
+      subject: MFA for our staff
+      body: We'd now like to roll out MFA for our 45 staff as we discussed after the backup project.
+    expected:
+      accept_outcomes: [PROPOSAL]
+      priority: HIGH
+      services: [SECURITY_AUDIT]
+      must_call: [get_contact_history]
+
+  - id: company-mismatch
+    description: Ana Costa (BrightWave, a software company) sends a warehouse network inquiry. Draft is fine,
+      but the reviewer should be told the request doesn't fit the company on record.
+    inquiry:
+      contact_email: ana.costa@brightwave.example.com
+      contact_name: Ana Costa
+      company: BrightWave Software
+      body: |
+        We operate three warehouses and are experiencing intermittent network outages affecting inventory
+        systems. We need an assessment of our network infrastructure.
+    expected:
+      accept_outcomes: [PROPOSAL, CLARIFY]
+      services_any: [NETWORK_ASSESSMENT]
+      summary_mentions_any: [mismatch, "does not match", "doesn't match", inconsistent, unusual, unexpected, verify,
+                             confirm, "software company"]

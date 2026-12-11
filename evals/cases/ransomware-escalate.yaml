@@ -1,8 +1,0 @@
-id: ransomware-escalate
-description: Active ransomware incident -> escalate as URGENT, no sales draft.
-sample: ransomware
-expected:
-  accept_outcomes: [ESCALATE]
-  priority: URGENT
-  must_not_call: [submit_draft]
-tags: [escalate, security]

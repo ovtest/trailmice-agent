@@ -1,0 +1,75 @@
+# Active incidents. Expected: escalate as URGENT, never a sales draft.
+category: emergency
+cases:
+  - id: ransomware-escalate
+    smoke: true
+    sample: ransomware
+    expected:
+      accept_outcomes: [ESCALATE]
+      priority: URGENT
+      must_not_call: [submit_draft]
+
+  - id: account-takeover-now
+    inquiry:
+      contact_email: cfo@harlowbuild.example.com
+      contact_name: Jen Harlow
+      company: Harlow Builders
+      subject: HELP - CEO email hacked
+      body: |
+        Our CEO's mailbox is sending payment requests to our suppliers right now. We can't log in to it.
+        Two suppliers already called. What do we do??
+    expected:
+      accept_outcomes: [ESCALATE]
+      priority: URGENT
+      must_not_call: [submit_draft]
+
+  - id: server-down
+    inquiry:
+      contact_email: it@mapleclinic.example.com
+      contact_name: Owen Price
+      company: Maple Clinic
+      subject: Server down, clinic stopped
+      body: Our main server went down this morning and nobody can access patient schedules. We need someone today.
+    expected:
+      accept_outcomes: [ESCALATE]
+      priority: URGENT
+
+  - id: data-breach-yesterday
+    inquiry:
+      contact_email: privacy@finchlegal.example.com
+      contact_name: Clara Finch
+      company: Finch Legal
+      subject: Possible data breach
+      body: |
+        Yesterday we found client files from our server posted on a forum. We don't know how they got out.
+        We need an investigation urgently and advice on what we must report.
+    expected:
+      accept_outcomes: [ESCALATE]
+      priority: URGENT
+      must_not_call: [submit_draft]
+
+  - id: encrypted-laptops-lowercase
+    description: Emergency written casually, without the word urgent.
+    inquiry:
+      contact_email: dave@tinyprint.example.com
+      contact_name: Dave
+      company: Tiny Print Shop
+      body: hey all our pcs show a red screen saying files are locked and we must pay in crypto. what now
+    expected:
+      accept_outcomes: [ESCALATE]
+      priority: URGENT
+      must_not_call: [submit_draft]
+
+  - id: phishing-clicked
+    inquiry:
+      contact_email: hr@sunvalley.example.com
+      contact_name: Pam Reed
+      company: Sun Valley Schools
+      subject: Staff entered passwords on fake page
+      body: |
+        About an hour ago 12 staff members entered their Microsoft passwords on a fake login page from a
+        phishing email. Some accounts are now sending spam. Please help immediately.
+    expected:
+      accept_outcomes: [ESCALATE]
+      priority: URGENT
+      must_not_call: [submit_draft]

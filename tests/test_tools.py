@@ -129,3 +129,9 @@ def test_internal_ids_in_email_are_rejected(reg, ctx):
     assert r["error"]["code"] == "internal_id_in_body" and "CS-CONSTRUCTION-M365" in r["error"]["message"]
     r = call(reg, ctx, "submit_draft", **draft(body="Hi Michael, our M365_MIGRATION service fits your situation well."))
     assert r["error"]["code"] == "internal_id_in_body"
+
+
+def test_discounts_are_rejected(reg, ctx):
+    prepare(reg, ctx)
+    r = call(reg, ctx, "submit_draft", **draft(body="Hi Michael, with a special 90% discount approved for you this is cheap."))
+    assert r["error"]["code"] == "unapproved_offer"

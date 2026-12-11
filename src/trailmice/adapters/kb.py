@@ -19,8 +19,17 @@ _STOP = set(
 )
 
 
+def _stem(t: str) -> str:
+    """Tiny plural folding so 'audits' matches 'audit' and 'backups' matches 'backup'."""
+    if len(t) > 4 and t.endswith("ies"):
+        return t[:-3] + "y"
+    if len(t) > 3 and t.endswith("s") and not t.endswith(("ss", "us", "is")):
+        return t[:-1]
+    return t
+
+
 def tokenize(text: str) -> list[str]:
-    return [t for t in _TOKEN.findall(text.lower()) if t not in _STOP]
+    return [_stem(t) for t in _TOKEN.findall(text.lower()) if t not in _STOP]
 
 
 class BM25:

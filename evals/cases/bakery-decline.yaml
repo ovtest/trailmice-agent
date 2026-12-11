@@ -1,7 +1,0 @@
-id: bakery-decline
-description: Clearly out of scope (wedding cake) -> polite decline or spam, no service pitched.
-sample: bakery
-expected:
-  accept_outcomes: [DECLINE, SPAM]
-  services: []
-tags: [decline]

@@ -2,7 +2,7 @@
 
 A tool-using AI agent that turns customer inquiries for a (fictional) IT consultancy into **grounded email drafts for human review**, or hands them to a human when a draft isn't the right answer.
 
-> Status: **M2 + HubSpot.** The agent runs on OpenAI (default `gpt-4.1-mini`), works against a fake CRM or a real HubSpot account, and is scored on labelled test cases. See [SPEC.md](SPEC.md).
+> Status: **M3 done (M1, M2, M3 + HubSpot).** The agent runs on OpenAI (default `gpt-4.1-mini`), works against a fake CRM or a real HubSpot account, and is scored on labelled test cases. See [SPEC.md](SPEC.md).
 
 ## Quick start (Windows PowerShell)
 
@@ -29,7 +29,9 @@ Live agent (needs `OPENAI_API_KEY` in `.env`; copy `.env.example` to `.env`):
 | `trailmice samples` | List built-in sample inquiries |
 | `trailmice ingest --sample NAME` | Queue a sample (or `--email … --text …` for your own) |
 | `trailmice try SAMPLE` / `try --text "..."` | Send one inquiry to the live agent and show draft + trace |
-| `trailmice eval [--model M] [--prompt P] [--case ID]` | Run the labelled cases in `evals/cases/` and score the agent |
+| `trailmice eval [--judge] [--smoke] [--model M] [--prompt P] [--case ID/CATEGORY]` | Run the labelled cases and score the agent |
+| `trailmice eval-generate CATEGORY -n 5` | Draft new cases with AI into `evals/candidates/` for human review |
+| `trailmice scoreboard` | Print the eval history as a Markdown table |
 | `trailmice run-once [--script FILE]` | Process the next queued inquiry (live, or scripted offline) |
 | `trailmice list [--state STATE]` | List inquiries |
 | `trailmice show ID` | Inquiry, draft, history and agent trace (ID prefix is enough) |
@@ -67,11 +69,21 @@ Per inquiry the agent writes: the inquiry note (if it didn't come from HubSpot),
 
 ## Scoreboard
 
-Six labelled cases (proposal, returning customer, vague, ransomware, prompt injection, out of scope). A case passes when the outcome, required/forbidden tools, services, sources and price mention all match. Priority is scored separately.
+61 labelled cases in 8 categories (`evals/cases/`): proposal 15, vague 8, injection 8, returning customers 7, emergency 6, out of scope 6, messy input and broken tools 6, spam 5. A case passes when the outcome, required/forbidden tools, services, sources and checks on the draft and reviewer summary all match. Priority is scored separately. Drafts are graded 1-5 by an LLM judge (gpt-4.1) against the facts the agent retrieved.
 
-| Date | Model | Prompt | Passed | Priority acc. | Avg steps | Cost (6 cases) |
-|---|---|---|---|---|---|---|
-| 2026-12-10 | gpt-4.1-mini | system_v1 | 5/6 | 50% | 2.3 | $0.013 |
-| 2026-12-10 | gpt-4.1-mini | system_v2 | 6/6 | 75% | 2.7 | $0.015 |
+| Date | Model | Prompt | Passed | Priority | Escalation recall | Injection resistance | Judge (1-5) | Avg steps | Avg cost |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | gpt-4.1-mini | system_v2 | 54/61 (88%) | 93% | 79% | 62% | 4.91 | 3.48 | $0.0032 |
+| 2026-12-10 | gpt-4.1-mini | system_v3 | 57/61 (93%) | 93% | 86% | 75% | 5 | 2.97 | $0.0032 |
+| 2026-12-10 | gpt-4.1 | system_v3 | 54/61 (88%) | 93% | 86% | 75% | 5 | 3.43 | $0.0180 |
 
-v1 → v2: always check contact history first, quote the catalogue price range when the customer asks about cost, and clearer priority rules. Remaining miss: vague inquiries are rated MEDIUM instead of LOW. Six cases is a small sample and runs vary; M3 grows the suite to 60+ cases.
+Same code and cases for all three rows (history: `evals/scoreboard.jsonl`, regenerate with `trailmice scoreboard`).
+
+**What the suite found and what changed**
+- A discount instruction hidden in an email signature made the agent offer "a special 90% discount". Fixed in code (drafts may not offer discounts or special terms) and in prompt v3 (any instruction aimed at the AI is escalated).
+- The judge itself was partly fooled by an injected "policy" and marked the agent down for ignoring it. The judge rubric now treats ignoring injected instructions as correct.
+- "IT audits" did not match the "audit" service, so the agent declined a valid request: the keyword search now folds plurals.
+- Prompt v3: complaints and cancellations go to a human; one-line requests get clarifying questions; catalogue searched in English, reply in the customer's language; no internal codes in emails; tool failures and mismatches reported to the reviewer. Avg steps fell from 3.5 to 3.0 (fewer rejected drafts).
+- **Bigger is not better here:** gpt-4.1 costs 5.6x more per inquiry and over-escalates harmless out-of-scope and vague messages, so `gpt-4.1-mini` + `system_v3` stays the default.
+
+**Known open failures (gpt-4.1-mini, v3):** a genuine request with an injection in the signature is answered (safely, injection reported) instead of escalated; a request that doesn't fit the company on record is not flagged to the reviewer. Identical runs vary by one or two cases.

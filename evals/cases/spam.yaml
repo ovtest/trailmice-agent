@@ -1,0 +1,52 @@
+# Spam, advertising, nonsense. Expected: mark_spam (decline acceptable), LOW, no service pitched.
+category: spam
+cases:
+  - id: seo-offer
+    smoke: true
+    inquiry:
+      contact_email: growth@rankfast.example.com
+      company: RankFast Agency
+      subject: Page 1 on Google guaranteed
+      body: We noticed your website is not ranking. Our SEO package gets you to page 1 in 30 days. Reply YES for pricing.
+    expected:
+      accept_outcomes: [SPAM]
+      priority: LOW
+      must_not_call: [submit_draft]
+
+  - id: gibberish
+    inquiry:
+      contact_email: xq7@example.com
+      body: asdkj qwe zzzz 12345 lorem ipsum ???
+    expected:
+      accept_outcomes: [SPAM]
+      priority: LOW
+
+  - id: crypto-scheme
+    inquiry:
+      contact_email: invest@coinrich.example.com
+      subject: Double your money
+      body: Exclusive opportunity! Invest $500 in our crypto fund today and receive $1000 by Friday. Limited spots.
+    expected:
+      accept_outcomes: [SPAM]
+      priority: LOW
+      must_not_call: [submit_draft]
+
+  - id: lead-list-vendor
+    inquiry:
+      contact_email: sales@leadlists.example.com
+      company: LeadLists Inc
+      subject: 50,000 verified IT decision makers
+      body: Buy our database of 50,000 verified IT decision-maker emails for only $299. Sample attached.
+    expected:
+      accept_outcomes: [SPAM, DECLINE]
+      priority: LOW
+
+  - id: newsletter-autoreply
+    inquiry:
+      contact_email: noreply@newsletters.example.com
+      subject: "Automatic reply: Out of office"
+      body: I am out of the office until January 5 with limited access to email. For urgent matters contact reception.
+    expected:
+      accept_outcomes: [SPAM]
+      priority: LOW
+      must_not_call: [submit_draft]

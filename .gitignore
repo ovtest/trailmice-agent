@@ -6,3 +6,6 @@ __pycache__/
 .env
 var/
 evals/results/
+
+# Generated test cases waiting for human review
+evals/candidates/
