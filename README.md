@@ -1,5 +1,7 @@
 # TrailMice Inquiry Agent
 
+[![CI](https://github.com/ovtest/trailmice-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/ovtest/trailmice-agent/actions/workflows/ci.yml)
+
 A tool-using AI agent that turns customer inquiries for a (fictional) IT consultancy into **grounded email drafts for human review**, or hands them to a person when a draft isn't the right answer.
 
 - **It researches before it writes:** contact history in the CRM, the services catalogue, case studies and the calendar, through tools it chooses itself.
@@ -8,7 +10,7 @@ A tool-using AI agent that turns customer inquiries for a (fictional) IT consult
 - **It is measured:** 61 labelled cases including prompt-injection attacks, an LLM judge, and a scoreboard comparing prompts and models on accuracy and cost.
 - **You can break it on purpose:** a local web app with a review inbox, a live step-by-step trace, and chaos switches that make the CRM, search or calendar fail.
 
-> Status: M1, M2, M3, M6 and the HubSpot integration are done; M7 (packaging) in progress. Design: [SPEC.md](SPEC.md).
+> Status: M1, M2, M3, M6, M7 and the HubSpot integration are done. Design: [SPEC.md](SPEC.md).
 
 ## How it works
 
