@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    image: trailmice-agent
+    ports:
+      - "127.0.0.1:8000:8000"   # this computer only
+    env_file:
+      - path: .env
+        required: false         # runs without keys; the agent then can't call OpenAI
+    environment:
+      TRAILMICE_VAR_DIR: /app/var
+    volumes:
+      - trailmice-data:/app/var
+    restart: unless-stopped
+
+volumes:
+  trailmice-data:

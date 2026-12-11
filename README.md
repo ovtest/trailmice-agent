@@ -1,10 +1,71 @@
 # TrailMice Inquiry Agent
 
-A tool-using AI agent that turns customer inquiries for a (fictional) IT consultancy into **grounded email drafts for human review**, or hands them to a human when a draft isn't the right answer.
+A tool-using AI agent that turns customer inquiries for a (fictional) IT consultancy into **grounded email drafts for human review**, or hands them to a person when a draft isn't the right answer.
 
-> Status: **M6 done (M1, M2, M3, M6 + HubSpot).** The agent runs on OpenAI (default `gpt-4.1-mini`), works against a fake CRM or a real HubSpot account, is scored on labelled test cases, and has a local web app for reviewing drafts and breaking things on purpose. See [SPEC.md](SPEC.md).
+- **It researches before it writes:** contact history in the CRM, the services catalogue, case studies and the calendar, through tools it chooses itself.
+- **It picks the right response:** proposal, clarifying questions, polite decline, escalation to a person, or spam.
+- **Code, not just the prompt, keeps it honest:** a draft is rejected if it names a service, price, case study or time slot that no tool returned in that run, offers a discount, or leaks an internal ID. Nothing is ever sent automatically.
+- **It is measured:** 61 labelled cases including prompt-injection attacks, an LLM judge, and a scoreboard comparing prompts and models on accuracy and cost.
+- **You can break it on purpose:** a local web app with a review inbox, a live step-by-step trace, and chaos switches that make the CRM, search or calendar fail.
 
-## Quick start (Windows PowerShell)
+> Status: M1, M2, M3, M6 and the HubSpot integration are done; M7 (packaging) in progress. Design: [SPEC.md](SPEC.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+    form["/contact form"] --> store
+    hs_note["HubSpot note<br/>'Customer Inquiry'"] -->|poller| store
+    cli["CLI: trailmice try / ingest"] --> store
+
+    store[("SQLite<br/>inquiries, state machine,<br/>run traces")] -->|worker claims| agent
+
+    subgraph agent["Agent loop (max 8 steps, cost cap)"]
+        llm["OpenAI<br/>gpt-4.1-mini"] <-->|tool calls| tools
+        tools["Tools<br/>get_contact_history<br/>search_services<br/>search_case_studies<br/>check_calendar"]
+        guard{{"Grounding guardrails<br/>(code)"}}
+        llm --> guard
+    end
+
+    guard -->|submit_draft| review
+    guard -->|escalate / mark_spam| review
+    tools <--> crm["CRM<br/>fake or HubSpot"]
+    tools <--> kb["Services + case studies"]
+    tools <--> cal["Calendar"]
+
+    review["/review inbox<br/>approve / edit / reject"] -->|notes, task, tm_* fields| crm
+```
+
+Each inquiry moves through `RECEIVED → PROCESSING → PENDING_REVIEW | ESCALATED | CLOSED_SPAM`, then `APPROVED | REJECTED` by a person. Runs are leased, retried up to 3 times, and safe to repeat: saving to the CRM never creates duplicates. If the agent runs out of steps or budget, or makes two invalid tool calls in a row, it is escalated to a person automatically. Every model call and tool call is stored with inputs, outputs, timing, tokens and cost.
+
+## v0 → v1
+
+The project started as a Google Apps Script prototype (then called "ClearPath"): every 15 minutes it sent each new HubSpot inquiry through two fixed ChatGPT calls, "analyse" then "write an email", and saved the draft. v1 keeps the human approval and the HubSpot setup, and changes how the draft is made:
+
+| | v0 (Apps Script) | v1 (this repo) |
+|---|---|---|
+| Flow | 2 fixed LLM calls | Agent loop: the model chooses tools until it decides |
+| Knows about | The inquiry text only | Contact history, services and prices, case studies, calendar |
+| Output | Always a sales email | Proposal, clarifying questions, decline, escalation or spam |
+| Facts in drafts | Whatever the model wrote | Checked in code against what tools returned |
+| Reviewer sees | The draft | The draft, the agent's reasoning, its sources and the full trace |
+| Quality | Not measured | 61-case eval suite, LLM judge, model and prompt comparison |
+| Failures | Silent | Fault injection, retries, forced escalation |
+
+## Run it with Docker
+
+```powershell
+copy .env.example .env      # then add OPENAI_API_KEY (and HUBSPOT_TOKEN if you use HubSpot)
+docker compose up --build
+```
+
+Open http://127.0.0.1:8000. The app is published on this computer only, and its data lives in the `trailmice-data` volume (`docker compose down -v` deletes it). Without an OpenAI key the pages still work, but the agent can't run.
+
+## Tech stack
+
+Python 3.12+ · OpenAI Chat Completions with tool calling · Pydantic · SQLite · FastAPI + Jinja2 (no JavaScript framework) · httpx for HubSpot · pytest · Docker · GitHub Actions
+
+## Run it without Docker (Windows PowerShell)
 
 ```powershell
 python -m venv .venv
@@ -77,7 +138,26 @@ Per inquiry the agent writes: the inquiry note (if it didn't come from HubSpot),
 .venv\Scripts\python -m pytest
 ```
 
-## What's in M1
+The offline tests (71) need no API key: they use the fake CRM, a scripted model and a mocked HubSpot API. GitHub Actions runs them on Python 3.12 and 3.13 and builds the Docker image on every push. `trailmice eval` is the separate, paid check of the agent's decisions with the real model.
+
+## Project layout
+
+```
+src/trailmice/
+  agent/        agent loop and prompt building
+  tools/        tool registry, tools and grounding guardrails
+  adapters/     OpenAI client, scripted model, fake CRM, HubSpot, services search, calendar, fault injection
+  store/        SQLite store and state machine
+  web/          FastAPI app, background worker, templates
+  evals.py      eval runner and scoring;  judge.py  LLM judge;  casegen.py  test case generator
+  poller.py     HubSpot "Customer Inquiry" poller
+prompts/        system prompts v1, v2, v3
+data/           services catalogue, case studies, calendar, seed CRM, sample inquiries, model prices
+evals/cases/    61 labelled cases;  evals/scoreboard.jsonl  run history
+tests/          offline tests
+```
+
+## Agent internals
 
 - **Agent loop** with hard limits (steps, cost, invalid calls) and forced escalation when the agent can't decide.
 - **Tools:** contact history, service search, case-study search, calendar, and three final actions (`submit_draft`, `escalate`, `mark_spam`).
