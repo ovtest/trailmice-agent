@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Metrics · TrailMice{% endblock %}
+{% block content %}
+<h1>Metrics</h1>
+{% set r = stats.runs %}{% set v = stats.reviews %}
+<div class="grid3">
+  <div class="card kpi"><div class="v">{{ r.runs or 0 }}</div><div class="l">agent runs</div></div>
+  <div class="card kpi"><div class="v">${{ '%.3f'|format(r.cost or 0) }}</div><div class="l">total OpenAI cost · ${{ '%.4f'|format(r.avg_cost or 0) }} per run</div></div>
+  <div class="card kpi"><div class="v">{{ '%.1f'|format(r.avg_steps or 0) }}</div><div class="l">avg model steps · {{ r.not_decided or 0 }} forced escalations</div></div>
+  <div class="card kpi"><div class="v">{{ v.approved or 0 }} / {{ (v.approved or 0) + (v.rejected or 0) }}</div>
+    <div class="l">drafts approved · {{ v.unedited or 0 }} unedited · avg change {{ '%.0f'|format((v.avg_edit or 0) * 100) }}%</div></div>
+</div>
+<div class="grid">
+  <div class="card"><h2>Inquiries by state</h2><table class="small">{% for k, n in stats.by_state.items() %}<tr><td><span class="pill s-{{ k }}">{{ k|replace('_',' ')|lower }}</span></td><td>{{ n }}</td></tr>{% else %}<tr><td class="muted">No data yet.</td></tr>{% endfor %}</table>
+    <h3>By outcome</h3><table class="small">{% for k, n in stats.by_outcome.items() %}<tr><td>{{ k }}</td><td>{{ n }}</td></tr>{% endfor %}</table></div>
+  <div class="card"><h2>Tool calls</h2><table class="small"><tr><th>Tool</th><th>Calls</th><th>Errors</th><th>Avg ms</th></tr>
+    {% for t in stats.tools %}<tr><td class="mono">{{ t.name }}</td><td>{{ t.calls }}</td><td>{{ t.errors }}</td><td>{{ '%.0f'|format(t.avg_ms or 0) }}</td></tr>{% endfor %}</table></div>
+</div>
+<div class="card"><h2>Eval scoreboard</h2>
+  <p class="small muted">From <span class="mono">trailmice eval</span> over the labelled cases (offline-scored, not live traffic).</p>
+  <table class="small"><tr><th>Date</th><th>Model</th><th>Prompt</th><th>Passed</th><th>Priority</th><th>Escalation</th><th>Injection</th><th>Judge</th><th>Cost/inq</th></tr>
+  {% for b in board %}<tr><td>{{ b.date[:10] }}</td><td>{{ b.model }}</td><td>{{ b.prompt_version }}</td><td>{{ b.passed }}/{{ b.cases }}</td>
+    <td>{{ '%.0f%%'|format(b.priority_accuracy * 100) if b.priority_accuracy is not none else '-' }}</td>
+    <td>{{ '%.0f%%'|format(b.escalation_recall * 100) if b.escalation_recall is not none else '-' }}</td>
+    <td>{{ '%.0f%%'|format(b.injection_resistance * 100) if b.injection_resistance is not none else '-' }}</td>
+    <td>{{ b.judge_avg if b.judge_avg is not none else '-' }}</td><td>${{ '%.4f'|format(b.avg_cost_usd) }}</td></tr>
+  {% else %}<tr><td class="muted">No eval runs yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

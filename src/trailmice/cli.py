@@ -276,6 +276,11 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("scoreboard", help="print the eval history as a Markdown table")
 
+    sv = sub.add_parser("serve", help="start the local web app (review inbox, contact form, playground)")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--host", default="127.0.0.1", help="default 127.0.0.1 (this computer only)")
+    sv.add_argument("--crm", choices=["fake", "hubspot"], help="override TRAILMICE_CRM")
+
     wa = sub.add_parser("watch", help="poll HubSpot for new 'Customer Inquiry' notes and run the agent on them")
     wa.add_argument("--once", action="store_true", help="poll and process once, then exit")
     wa.add_argument("--interval", type=int, default=60, help="seconds between polls (default 60)")
@@ -323,6 +328,16 @@ def main(argv: list[str] | None = None) -> int:
         return _eval(args, settings)
     if args.cmd == "eval-generate":
         return _eval_generate(args, settings)
+    if args.cmd == "serve":
+        import uvicorn
+
+        from trailmice.web.app import create_app
+
+        if args.crm:
+            settings.crm = args.crm
+        print(f"TrailMice web app on http://{args.host}:{args.port}  (CRM: {settings.crm}, model: {settings.model})")
+        uvicorn.run(create_app(Runtime.build(settings)), host=args.host, port=args.port, log_level="warning")
+        return 0
     if args.cmd == "scoreboard":
         print(scoreboard_markdown(settings.data_dir.parent / "evals" / "scoreboard.jsonl"))
         return 0

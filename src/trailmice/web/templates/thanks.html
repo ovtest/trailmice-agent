@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Thanks · TrailMice IT Consulting{% endblock %}
+{% block content %}
+<div class="site">
+  <div class="hero"><h1>Thanks, we've got it.</h1><div>We'll get back to you within one business day.</div></div>
+  {% if inq %}
+  <div class="card"><b>Demo:</b> the agent is working on this inquiry now. <a href="/inquiries/{{ inq.id }}">Watch what it does →</a></div>
+  {% endif %}
+</div>
+{% endblock %}

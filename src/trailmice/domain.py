@@ -83,3 +83,7 @@ class Inquiry(BaseModel):
     attempts: int = 0
     locked_until: datetime | None = None
     last_error: str | None = None
+    final_subject: str | None = None
+    final_body: str | None = None
+    edit_ratio: float | None = None
+    review_note: str | None = None

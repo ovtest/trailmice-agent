@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Contact · TrailMice IT Consulting{% endblock %}
+{% block content %}
+<div class="site">
+  <div class="hero"><h1>TrailMice IT Consulting</h1><div>Tell us what's going on. A real person reviews every reply.</div></div>
+  <div class="card">
+    {% if error %}<div class="warn">{{ error }}</div>{% endif %}
+    <form method="post" action="/contact">
+      <div class="grid"><div><label for="name">Name</label><input type="text" id="name" name="name" value="{{ form.name or '' }}"></div>
+      <div><label for="email">Email *</label><input type="email" id="email" name="email" required value="{{ form.email or '' }}"></div></div>
+      <label for="company">Company</label><input type="text" id="company" name="company" value="{{ form.company or '' }}">
+      <label for="subject">Subject</label><input type="text" id="subject" name="subject" value="{{ form.subject or '' }}">
+      <label for="message">How can we help? *</label><textarea id="message" name="message" required maxlength="5000" style="min-height:160px">{{ form.message or '' }}</textarea>
+      <div class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
+      <div class="actions"><button class="primary" type="submit">Send inquiry</button></div>
+    </form>
+  </div>
+  <p class="small muted">Demo site: use fictional details only.</p>
+</div>
+{% endblock %}

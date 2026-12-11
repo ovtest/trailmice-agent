@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Review · TrailMice{% endblock %}
+{% block content %}
+{% if refresh %}<span data-autorefresh="3"></span>{% endif %}
+<h1>Review inbox</h1>
+<div class="tabs">
+  {% for key, (label, _) in tabs.items() %}
+    <a href="/review?tab={{ key }}" class="{{ 'on' if key == tab }}">{{ label }}{% if counts.get(key) %} ({{ counts[key] }}){% endif %}</a>
+  {% endfor %}
+</div>
+<div class="card" style="padding:4px 8px">
+{% if items %}
+<table>
+  <tr><th class="hide-narrow">Received</th><th>From</th><th>Subject / inquiry</th><th class="hide-narrow">Outcome</th><th>Priority</th><th>State</th></tr>
+  {% for i in items %}
+  <tr class="row" data-href="/inquiries/{{ i.id }}">
+    <td class="small muted hide-narrow" style="white-space:nowrap">{{ i.received_at.strftime('%b %d %H:%M') }}</td>
+    <td><a href="/inquiries/{{ i.id }}">{{ i.contact_name or i.contact_email }}</a><div class="small muted">{{ i.company or '' }}</div></td>
+    <td>{{ i.subject or "" }}<div class="small muted hide-narrow">{{ i.body[:110] }}{% if i.body|length > 110 %}…{% endif %}</div></td>
+    <td class="hide-narrow">{% if i.outcome %}<span class="pill">{{ i.outcome }}</span>{% endif %}</td>
+    <td>{% if i.priority %}<span class="pill p-{{ i.priority }}">{{ i.priority }}</span>{% endif %}</td>
+    <td><span class="pill s-{{ i.state }}">{% if i.state == 'PROCESSING' %}<span class="spinner"></span>{% endif %}{{ i.state|replace('_',' ')|lower }}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted" style="padding:12px">Nothing here. Send an inquiry from the <a href="/contact">contact form</a> or the <a href="/playground">playground</a>.</p>
+{% endif %}
+</div>
+{% endblock %}

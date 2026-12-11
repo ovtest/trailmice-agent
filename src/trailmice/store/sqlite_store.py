@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import difflib
 import json
 import sqlite3
+import threading
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -39,7 +41,11 @@ CREATE TABLE IF NOT EXISTS inquiries (
     run_id TEXT,
     attempts INTEGER NOT NULL DEFAULT 0,
     locked_until TEXT,
-    last_error TEXT
+    last_error TEXT,
+    final_subject TEXT,
+    final_body TEXT,
+    edit_ratio REAL,
+    review_note TEXT
 );
 CREATE TABLE IF NOT EXISTS transitions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -82,32 +88,70 @@ _JSON_FIELDS = {"service_codes", "sources"}
 _DT_FIELDS = {"received_at", "locked_until"}
 
 
+# Columns added after the first release; older local databases get them on open.
+_MIGRATIONS = {"final_subject": "TEXT", "final_body": "TEXT", "edit_ratio": "REAL", "review_note": "TEXT"}
+
+
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+class _LockedConnection:
+    """One SQLite connection shared by the web server threads and the background worker.
+
+    Every statement takes the lock; a transaction holds it from BEGIN to COMMIT (the lock is re-entrant).
+    """
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self.raw = conn
+        self.lock = threading.RLock()
+
+    def execute(self, sql: str, params: Any = ()) -> sqlite3.Cursor:
+        with self.lock:
+            return self.raw.execute(sql, params)
+
+    def executescript(self, sql: str) -> None:
+        with self.lock:
+            self.raw.executescript(sql)
+
+    def close(self) -> None:
+        with self.lock:
+            self.raw.close()
+
+
+def edit_ratio(original: str, final: str) -> float:
+    """Share of the draft the reviewer changed: 0.0 = sent as written, 1.0 = rewritten."""
+    return round(1 - difflib.SequenceMatcher(None, original or "", final or "").ratio(), 3)
 
 
 class InquiryStore:
     def __init__(self, db_path: Path | str, clock: Clock = _utcnow) -> None:
         if str(db_path) != ":memory:":
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(str(db_path), isolation_level=None, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
+        raw = sqlite3.connect(str(db_path), isolation_level=None, check_same_thread=False)
+        raw.row_factory = sqlite3.Row
+        self._conn = _LockedConnection(raw)
         self._conn.executescript(_SCHEMA)
+        have = {r["name"] for r in self._conn.execute("PRAGMA table_info(inquiries)").fetchall()}
+        for col, typ in _MIGRATIONS.items():
+            if col not in have:
+                self._conn.execute(f"ALTER TABLE inquiries ADD COLUMN {col} {typ}")
         self._clock = clock
 
     def close(self) -> None:
         self._conn.close()
 
     @contextmanager
-    def _tx(self) -> Iterator[sqlite3.Connection]:
-        self._conn.execute("BEGIN IMMEDIATE")
-        try:
-            yield self._conn
-        except BaseException:
-            self._conn.execute("ROLLBACK")
-            raise
-        else:
-            self._conn.execute("COMMIT")
+    def _tx(self) -> Iterator[_LockedConnection]:
+        with self._conn.lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield self._conn
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
+            else:
+                self._conn.execute("COMMIT")
 
     # ---- inquiries -------------------------------------------------------
 
@@ -244,14 +288,58 @@ class InquiryStore:
             self._log(c, inquiry_id, current, State.FAILED, "system", error[:200])
         return self.get(inquiry_id)
 
-    def review(self, inquiry_id: str, target: State, reviewer: str, note: str | None = None) -> Inquiry:
-        """Human decision: APPROVED / REJECTED (and later HANDED_OFF)."""
+    def review(
+        self, inquiry_id: str, target: State, reviewer: str, note: str | None = None,
+        final_subject: str | None = None, final_body: str | None = None,
+    ) -> Inquiry:
+        """Human decision: APPROVED (optionally with an edited draft) / REJECTED / HANDED_OFF."""
         with self._tx() as c:
-            current = State(c.execute("SELECT state FROM inquiries WHERE id = ?", (inquiry_id,)).fetchone()[0])
+            row = c.execute("SELECT state, draft_subject, draft_body FROM inquiries WHERE id = ?",
+                            (inquiry_id,)).fetchone()
+            current = State(row["state"])
             check_transition(current, target)
-            c.execute("UPDATE inquiries SET state=? WHERE id=?", (target.value, inquiry_id))
+            if target is State.APPROVED:
+                fs = final_subject if final_subject is not None else row["draft_subject"]
+                fb = final_body if final_body is not None else row["draft_body"]
+                ratio = edit_ratio((row["draft_subject"] or "") + "\n" + (row["draft_body"] or ""), (fs or "") + "\n" + (fb or ""))
+                c.execute("UPDATE inquiries SET state=?, final_subject=?, final_body=?, edit_ratio=?, review_note=? "
+                          "WHERE id=?", (target.value, fs, fb, ratio, note, inquiry_id))
+            elif target is State.REJECTED:
+                c.execute("UPDATE inquiries SET state=?, review_note=? WHERE id=?", (target.value, note, inquiry_id))
+            else:
+                c.execute("UPDATE inquiries SET state=? WHERE id=?", (target.value, inquiry_id))
             self._log(c, inquiry_id, current, target, f"reviewer:{reviewer}", note)
         return self.get(inquiry_id)
+
+    def reset(self) -> None:
+        """Delete every inquiry, run and log entry (playground reset)."""
+        with self._tx() as c:
+            for table in ("run_steps", "runs", "transitions", "inquiries"):
+                c.execute(f"DELETE FROM {table}")
+
+    def latest_runs(self, inquiry_id: str) -> list[dict[str, Any]]:
+        rows = self._conn.execute("SELECT * FROM runs WHERE inquiry_id=? ORDER BY started_at", (inquiry_id,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def stats(self) -> dict[str, Any]:
+        """Numbers for the metrics page."""
+        by_state = {r["state"]: r["n"] for r in self._conn.execute(
+            "SELECT state, COUNT(*) n FROM inquiries GROUP BY state").fetchall()}
+        by_outcome = {r["outcome"]: r["n"] for r in self._conn.execute(
+            "SELECT outcome, COUNT(*) n FROM inquiries WHERE outcome IS NOT NULL GROUP BY outcome").fetchall()}
+        runs = dict(self._conn.execute(
+            """SELECT COUNT(*) runs, COALESCE(SUM(cost_usd),0) cost, AVG(cost_usd) avg_cost, AVG(steps) avg_steps,
+                      SUM(CASE WHEN end_reason != 'decided' THEN 1 ELSE 0 END) not_decided
+               FROM runs WHERE ended_at IS NOT NULL""").fetchone())
+        reviews = dict(self._conn.execute(
+            """SELECT SUM(CASE WHEN state IN ('APPROVED','HANDED_OFF') THEN 1 ELSE 0 END) approved,
+                      SUM(CASE WHEN state = 'REJECTED' THEN 1 ELSE 0 END) rejected,
+                      SUM(CASE WHEN edit_ratio IS NOT NULL AND edit_ratio < 0.02 THEN 1 ELSE 0 END) unedited,
+                      AVG(edit_ratio) avg_edit FROM inquiries""").fetchone())
+        tools = [dict(r) for r in self._conn.execute(
+            """SELECT name, COUNT(*) calls, SUM(1 - ok) errors, AVG(latency_ms) avg_ms
+               FROM run_steps WHERE kind = 'tool' GROUP BY name ORDER BY calls DESC""").fetchall()]
+        return {"by_state": by_state, "by_outcome": by_outcome, "runs": runs, "reviews": reviews, "tools": tools}
 
     def transitions(self, inquiry_id: str) -> list[dict[str, Any]]:
         rows = self._conn.execute(

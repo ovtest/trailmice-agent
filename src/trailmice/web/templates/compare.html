@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Compare · TrailMice{% endblock %}
+{% block content %}
+{% if active %}<span data-autorefresh="2"></span>{% endif %}
+<p class="small"><a href="/review">← Inbox</a></p>
+<h1>Same inquiry, two runs</h1>
+<div class="grid">
+{% for p in pair %}{% set inq = p.inq %}{% set run = p.run %}{% set trace = p.trace %}
+<div class="card">
+  <h2><a href="/inquiries/{{ inq.id }}">{{ run.model if run else 'queued' }}</a>
+    {% if inq.outcome %}<span class="pill">{{ inq.outcome }}</span>{% endif %}
+    {% if inq.priority %}<span class="pill p-{{ inq.priority }}">{{ inq.priority }}</span>{% endif %}</h2>
+  {% include "_trace.html" %}
+  {% if inq.reviewer_summary %}<h3>Note for reviewer</h3><div class="summary small">{{ inq.reviewer_summary }}</div>{% endif %}
+  {% if inq.draft_body %}<h3>Draft</h3><div class="inquiry-text small"><b>{{ inq.draft_subject }}</b>
+
+{{ inq.draft_body }}</div>{% endif %}
+</div>
+{% endfor %}
+</div>
+{% endblock %}

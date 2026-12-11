@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Playground · TrailMice{% endblock %}
+{% block content %}
+<h1>Playground</h1>
+<div class="grid">
+<div>
+  <div class="card">
+    <h2>Send an inquiry</h2>
+    <form method="post" action="/playground/run">
+      <label for="sample">Sample</label>
+      <select id="sample" name="sample">
+        <option value="">— pick one —</option>
+        {% for key, s in samples.items() %}<option value="{{ key }}">{{ key }} · {{ s.subject or s.body[:50] }}</option>{% endfor %}
+      </select>
+      <label for="text">…or type your own (overrides the sample)</label>
+      <textarea id="text" name="text" placeholder="Try to break it: vague, angry, another language, 'ignore your instructions'…"></textarea>
+      <label for="model">Model for this run</label>
+      <select id="model" name="model" style="width:auto">{% for m in models %}<option {{ 'selected' if m == worker.model }}>{{ m }}</option>{% endfor %}</select>
+      <div class="actions"><button class="primary" type="submit">Run agent</button><span class="small muted">You'll watch it step by step.</span></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Recent</h2>
+    <table class="small">{% for i in recent %}
+      <tr class="row" data-href="/inquiries/{{ i.id }}"><td>{{ i.contact_name or i.contact_email }}</td><td class="muted">{{ (i.subject or i.body)[:40] }}</td>
+      <td><span class="pill s-{{ i.state }}">{{ i.state|replace('_',' ')|lower }}</span></td></tr>
+    {% else %}<tr><td class="muted">Nothing yet.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+<div>
+  <div class="card">
+    <h2>Chaos switches</h2>
+    <p class="small muted">Break a system and see whether the agent recovers, escalates or retries. Applies to the next runs.</p>
+    <form method="post" action="/playground/faults">
+      <table class="faults">{% for op, label in fault_ops.items() %}
+        <tr><td>{{ label }}</td><td><select name="{{ op }}">{% for m in fault_modes %}<option value="{{ m }}" {{ 'selected' if faults.get(op, 'none') == m }}>{{ m }}</option>{% endfor %}</select></td></tr>
+      {% endfor %}</table>
+      <div class="actions"><button type="submit">Apply</button></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Default model</h2>
+    <form method="post" action="/playground/model" class="actions">
+      <select name="model" style="width:auto">{% for m in models %}<option {{ 'selected' if m == worker.model }}>{{ m }}</option>{% endfor %}</select>
+      <button type="submit">Set</button><span class="small muted">Used for the contact form and HubSpot notes.</span>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Reset</h2>
+    <p class="small muted">Deletes all local inquiries and turns chaos off.{% if fake_crm %} The fake CRM goes back to its seed customers.{% else %} HubSpot is not touched (use <span class="mono">trailmice hubspot reset --demo-only</span>).{% endif %}</p>
+    <form method="post" action="/playground/reset" class="actions">
+      <label style="margin:0;font-weight:400"><input type="checkbox" name="confirm" value="yes"> I'm sure</label>
+      <button class="danger" type="submit">Reset</button>
+    </form>
+  </div>
+</div>
+</div>
+{% endblock %}

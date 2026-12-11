@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ inq.subject or 'Inquiry' }} · TrailMice{% endblock %}
+{% block content %}
+<p class="small"><a href="/review">← Inbox</a></p>
+<h1>{{ inq.subject or '(no subject)' }}
+  <span class="pill s-{{ inq.state }}">{{ inq.state|replace('_',' ')|lower }}</span>
+  {% if inq.outcome %}<span class="pill">{{ inq.outcome }}</span>{% endif %}
+  {% if inq.priority %}<span class="pill p-{{ inq.priority }}">{{ inq.priority }}</span>{% endif %}</h1>
+
+<div class="grid">
+<div>
+  <div class="card">
+    <h2>Inquiry</h2>
+    <div class="small muted">From <b>{{ inq.contact_name or '' }}</b> &lt;{{ inq.contact_email }}&gt; {{ inq.company or '' }} · {{ inq.source }} · {{ inq.received_at.strftime('%b %d %H:%M') }}</div>
+    <div class="inquiry-text" style="margin-top:10px">{{ inq.body }}</div>
+  </div>
+
+  {% if inq.reviewer_summary %}
+  <div class="card">
+    <h2>Agent's note for you</h2>
+    <div class="summary">{{ inq.reviewer_summary }}</div>
+    {% if inq.service_codes %}<h3>Services</h3><div>{% for c in inq.service_codes %}<span class="pill">{{ c }}</span> {% endfor %}</div>{% endif %}
+    {% if inq.sources %}<h3>Sources it used</h3><div class="mono">{{ inq.sources|join(', ') }}</div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if inq.state == 'PENDING_REVIEW' %}
+  <div class="card">
+    <h2>Draft email</h2>
+    <form method="post" action="/inquiries/{{ inq.id }}/approve">
+      <label for="subject">Subject</label>
+      <input type="text" id="subject" name="subject" value="{{ inq.draft_subject or '' }}">
+      <label for="body">Body (edit before approving; your changes are measured)</label>
+      <textarea class="draft" id="body" name="body">{{ inq.draft_body or '' }}</textarea>
+      <label for="note">Note (optional)</label>
+      <input type="text" id="note" name="note" placeholder="Why you changed it">
+      <div class="actions">
+        <button class="primary" type="submit">Approve</button>
+        <span class="small muted">Nothing is sent automatically.</span>
+      </div>
+    </form>
+    <form method="post" action="/inquiries/{{ inq.id }}/reject" class="actions">
+      <input type="text" name="note" placeholder="Reason for rejecting" style="flex:1">
+      <button class="danger" type="submit">Reject</button>
+    </form>
+  </div>
+  {% elif inq.state in ('APPROVED', 'HANDED_OFF') %}
+  <div class="card">
+    <h2>Approved email <span class="small muted">changed {{ '%.0f'|format((inq.edit_ratio or 0) * 100) }}% from the AI draft</span></h2>
+    <div class="inquiry-text" id="final"><b>Subject: {{ inq.final_subject }}</b>
+
+{{ inq.final_body }}</div>
+    <div class="actions"><button type="button" data-copy="final">Copy email</button><span class="small muted">Send it from your own mail client.</span></div>
+  </div>
+  {% elif inq.state == 'REJECTED' %}
+  <div class="card"><h2>Rejected</h2><p>{{ inq.review_note }}</p>
+    {% if inq.draft_body %}<details><summary>Rejected draft</summary><div class="inquiry-text">{{ inq.draft_body }}</div></details>{% endif %}</div>
+  {% elif inq.state == 'ESCALATED' %}
+  <div class="card"><h2>Escalated to a person</h2><p class="small">No draft was written. A task was created in the CRM; handle this one yourself.</p></div>
+  {% endif %}
+</div>
+
+<div>
+  <div class="card">
+    <h2>What the agent did</h2>
+    <div {% if active %}data-live-trace="{{ inq.id }}"{% endif %}>{% include "_trace.html" %}</div>
+  </div>
+  {% if not active %}
+  <div class="card">
+    <h2>Run it again</h2>
+    <form method="post" action="/inquiries/{{ inq.id }}/rerun" class="actions">
+      <select name="model" style="width:auto">{% for m in models %}<option {{ 'selected' if run and run.model == m }}>{{ m }}</option>{% endfor %}</select>
+      <button type="submit">Re-run and compare</button>
+    </form>
+    <p class="small muted">Creates a copy of this inquiry and shows both results side by side.</p>
+  </div>
+  {% endif %}
+  <div class="card">
+    <h2>History</h2>
+    <table class="small">{% for t in transitions %}
+      <tr><td class="muted" style="white-space:nowrap">{{ t.at[11:19] }}</td><td>{{ (t.from_state or '·')|lower }} → <b>{{ t.to_state|lower }}</b></td><td class="muted">{{ t.actor }}{% if t.note %}: {{ t.note }}{% endif %}</td></tr>
+    {% endfor %}</table>
+  </div>
+</div>
+</div>
+{% endblock %}

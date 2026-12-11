@@ -1,0 +1,27 @@
+{% if run %}
+<div class="small muted" style="margin-bottom:10px">
+  {{ run.model }} · prompt {{ run.prompt_version }} · {{ trace|selectattr('kind','equalto','llm')|list|length }} model calls ·
+  {{ (run.input_tokens or 0) + (run.output_tokens or 0) }} tokens · ${{ '%.4f'|format(run.cost_usd or 0) }}
+  {% if run.end_reason %} · ended: {{ run.end_reason }}{% else %} · <span class="spinner"></span>running{% endif %}
+</div>
+{% for s in trace %}
+  {% if s.kind == 'llm' %}
+  <div class="step llm"><div class="head"><span class="name">Step {{ s.idx }} · model decided</span>
+    <span class="small muted">{{ s.latency_ms }} ms · {{ s.input_tokens }}→{{ s.output_tokens }} tokens</span></div>
+    <div class="small">→ {% for c in s.output.tool_calls %}<span class="mono">{{ c.name }}</span>{% if not loop.last %}, {% endif %}{% else %}<em>no tool call</em>{% endfor %}</div>
+  </div>
+  {% elif s.kind == 'tool' %}
+  <div class="step tool {{ '' if s.ok else 'err' }}"><div class="head"><span class="name mono">{{ s.name }}</span>
+    {% if s.ok %}<span class="pill s-APPROVED">ok</span>{% else %}<span class="pill s-FAILED">{{ s.output.error.code if s.output.error else 'error' }}</span>{% endif %}
+    <span class="small muted">{{ s.latency_ms }} ms</span></div>
+    {% if not s.ok and s.output.error %}<div class="small" style="color:var(--bad)">{{ s.output.error.message }}</div>{% endif %}
+    <details><summary>input / output</summary><pre class="mono">{{ s.input|pretty }}</pre><pre class="mono">{{ s.output|pretty }}</pre></details>
+  </div>
+  {% else %}
+  <div class="step system"><div class="head"><span class="name">{{ s.name }}</span></div><div class="small">{{ s.input|pretty }}</div></div>
+  {% endif %}
+{% endfor %}
+{% else %}
+<p class="muted"><span class="spinner"></span>Waiting for the agent to pick this up…</p>
+{% endif %}
+{% if inq.state == 'FAILED' %}<div class="warn" style="margin-top:8px">Failed (attempt {{ inq.attempts }}): {{ inq.last_error }}. It will be retried automatically.</div>{% endif %}

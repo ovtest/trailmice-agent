@@ -395,7 +395,7 @@ trailmice-agent/
 | M3 | Eval v1 (done) | 61 labelled cases, metrics, LLM judge, case generator, scoreboard; gpt-4.1-mini vs gpt-4.1 compared |
 | M4 | Robustness | Fault-injection suite green; idempotency + lease tests |
 | M5 | HubSpot (done before M3) | HubSpot adapter, seed/reset, poller; live end-to-end demo. Auth via a HubSpot Service Key (legacy private apps can no longer be created as of Oct 2026) |
-| M6 | Review UI | Inbox, detail, approve/edit/reject, traces |
+| M6 | Review UI (done) | Inbox, detail, approve/edit/reject, live traces, contact form, playground with chaos switches, re-run and compare, metrics |
 | M7 | Polish | Docker, CI, README with diagram, scoreboard history, 2-min demo video |
 
 ---

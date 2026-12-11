@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}TrailMice agent{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css"></head>
+<body>
+<header>
+  <div class="logo">TrailMice <span>agent</span></div>
+  <nav>
+    {% set here = request.url.path %}
+    <a href="/review" class="{{ 'on' if here.startswith('/review') or here.startswith('/inquiries') or here.startswith('/compare') }}">Review
+      {% if counts.review %}<span class="badge-n">{{ counts.review }}</span>{% endif %}</a>
+    <a href="/contact" class="{{ 'on' if here.startswith('/contact') }}">Contact form</a>
+    <a href="/playground" class="{{ 'on' if here.startswith('/playground') }}">Playground</a>
+    <a href="/metrics" class="{{ 'on' if here.startswith('/metrics') }}">Metrics</a>
+  </nav>
+  <div class="status">
+    <span class="dot {{ '' if worker.running and not worker.last_error else 'off' }}"></span>
+    {% if worker.current %}working…{% elif worker.last_error %}worker error{% elif worker.running %}idle{% else %}stopped{% endif %}
+    · {{ worker.model }} · CRM: {{ crm }}{% if faults %} · <a href="/playground" style="color:#fdb022">{{ faults|length }} fault(s) on</a>{% endif %}
+  </div>
+</header>
+<main>
+  {% if worker.last_error %}<div class="warn">Worker: {{ worker.last_error }}</div>{% endif %}
+  {% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<script src="/static/app.js"></script>
+</body></html>

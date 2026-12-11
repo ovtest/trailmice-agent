@@ -2,7 +2,7 @@
 
 A tool-using AI agent that turns customer inquiries for a (fictional) IT consultancy into **grounded email drafts for human review**, or hands them to a human when a draft isn't the right answer.
 
-> Status: **M3 done (M1, M2, M3 + HubSpot).** The agent runs on OpenAI (default `gpt-4.1-mini`), works against a fake CRM or a real HubSpot account, and is scored on labelled test cases. See [SPEC.md](SPEC.md).
+> Status: **M6 done (M1, M2, M3, M6 + HubSpot).** The agent runs on OpenAI (default `gpt-4.1-mini`), works against a fake CRM or a real HubSpot account, is scored on labelled test cases, and has a local web app for reviewing drafts and breaking things on purpose. See [SPEC.md](SPEC.md).
 
 ## Quick start (Windows PowerShell)
 
@@ -22,6 +22,24 @@ Live agent (needs `OPENAI_API_KEY` in `.env`; copy `.env.example` to `.env`):
 
 `demo` (offline, no key) queues the Greenfield Construction sample and runs the agent with a scripted model, then prints the draft, the reviewer summary, the state history and the step-by-step trace.
 
+## Web app
+
+```powershell
+.venv\Scripts\trailmice serve
+```
+
+Open http://127.0.0.1:8000. It listens on this computer only, and a background worker runs the agent on anything queued.
+
+| Page | What it's for |
+|---|---|
+| `/contact` | The customer-facing contact form. Submitting it queues an inquiry; the thank-you page links to the agent's work. |
+| `/review` | Inbox by state: needs review, escalated, queued/working, spam, done. |
+| `/inquiries/ID` | The inquiry, the agent's note to the reviewer, its sources, the draft (edit, then approve or reject) and a live step-by-step trace: each model decision and tool call with inputs, outputs, timing, tokens and cost. "Re-run and compare" runs the same inquiry with another model side by side. |
+| `/playground` | Send a sample or your own text, choose the model, flip **chaos switches** (CRM, services search, case studies, calendar: timeout / error / rate limit / empty / slow), reset local data. |
+| `/metrics` | Runs, cost, steps, forced escalations, approval rate, how much reviewers change drafts, tool error rates, and the eval scoreboard. |
+
+Approving never sends email: the final text is stored, a CRM note records the approval and how much the reviewer changed (`edit_ratio`, a draft-quality signal), and you copy the email into your own mail client. Inquiry text is untrusted, so pages escape it; POSTs from other websites are refused; the form has a hidden honeypot field against bots. With `--crm hubspot` the worker also polls HubSpot for new "Customer Inquiry" notes every 60 seconds.
+
 ## Commands
 
 | Command | What it does |
@@ -35,6 +53,7 @@ Live agent (needs `OPENAI_API_KEY` in `.env`; copy `.env.example` to `.env`):
 | `trailmice run-once [--script FILE]` | Process the next queued inquiry (live, or scripted offline) |
 | `trailmice list [--state STATE]` | List inquiries |
 | `trailmice show ID` | Inquiry, draft, history and agent trace (ID prefix is enough) |
+| `trailmice serve [--port 8000] [--crm hubspot]` | Start the local web app |
 | `trailmice reset --yes` | Delete local data in `var/` |
 
 ## HubSpot

@@ -44,12 +44,17 @@ class FakeCRM:
     ) -> None:
         self.faults = faults or Faults()
         self._state_path = state_path
+        self._seed_path = seed_path
         if state_path and state_path.is_file():
             self._db = json.loads(state_path.read_text(encoding="utf-8"))
         else:
-            seed = yaml.safe_load(seed_path.read_text(encoding="utf-8")) if seed_path else {}
-            self._db = {"contacts": seed.get("contacts", []), "writes": {}, "next_id": 1000}
-            self._save()
+            self.reset()
+
+    def reset(self) -> None:
+        """Back to the seed contacts (playground reset)."""
+        seed = yaml.safe_load(self._seed_path.read_text(encoding="utf-8")) if self._seed_path else {}
+        self._db = {"contacts": seed.get("contacts", []), "writes": {}, "next_id": 1000}
+        self._save()
 
     # ---- reads -----------------------------------------------------------
 
